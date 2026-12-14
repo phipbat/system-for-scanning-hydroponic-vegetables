@@ -22,6 +22,7 @@ const tabScreens = [
         component: GrowthScreen,
         title: 'การเติบโต',
         iconName: 'chart-timeline-variant',
+        iconNameInactive: 'chart-timeline-variant', // ไม่มีเวอร์ชัน -outline ใน material-community
         iconType: 'MaterialCommunityIcons' as const,
     },
     {

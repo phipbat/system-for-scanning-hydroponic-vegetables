@@ -1,9 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import { View, ScrollView, TouchableOpacity, Image, Modal, Pressable, RefreshControl, StyleSheet } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, Modal, Pressable, RefreshControl } from 'react-native';
 import Text from '../../components/CustomText';
+import EmptyState from '../../components/EmptyState';
+import AppButton from '../../components/AppButton';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scale, verticalScale, moderateScale } from '../../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
 import ActionBar from '../../components/ActionBar';
 import { theme } from '../../styles/theme';
 import * as ImagePicker from 'expo-image-picker';
@@ -11,6 +13,9 @@ import { fetchCameraAlerts, CameraAnalysisRecord, AuthUser, getUser, apiDeleteAn
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Alert } from 'react-native';
+import { scanVegetablesStyles as styles } from '../../styles/scanVegetablesStyles';
+import { healthBadge } from '../../utils/health';
+import { formatDayMonth } from '../../utils/format';
 
 const Scanvegetables: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -114,35 +119,22 @@ const Scanvegetables: React.FC = ({ navigation }: any) => {
 
             <ScrollView 
                 style={{ flex: 1 }} 
-                contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+                // flexGrow ต้องมี ไม่งั้น EmptyState ที่ใช้ flex:1 จะยุบไปกองบนสุด
+                contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 100 }}
                 refreshControl={<RefreshControl refreshing={isLoading} onRefresh={loadData} tintColor={theme.colors.primary} />}
             >
                 {history.length === 0 ? (
-                    <View style={styles.emptyContainer}>
-                        <View style={styles.emptyIconCircle}>
-                            <MaterialCommunityIcons name="camera-plus-outline" size={moderateScale(70)} color={theme.colors.primary} />
-                        </View>
-                        <Text style={styles.emptyTitle}>ฟาร์มของคุณยังว่างอยู่</Text>
-                        <Text style={styles.emptySubtitle}>เริ่มต้นวินิจฉัยสุขภาพพืชด้วย AI วันนี้{"\n"}เพื่อให้พืชของคุณเติบโตได้อย่างสมบูรณ์แบบ</Text>
-                        
-                        <TouchableOpacity 
-                            style={styles.primaryActionBtn} 
-                            onPress={() => setPickerVisible(true)}
-                            activeOpacity={0.8}
-                        >
-                            <LinearGradient 
-                                colors={[theme.colors.primary, '#1B5E20']} 
-                                start={{ x: 0, y: 0 }} 
-                                end={{ x: 1, y: 0 }}
-                                style={styles.primaryBtnGradient}
-                            >
-                                <Ionicons name="scan-outline" size={24} color="#fff" />
-                                <Text style={styles.primaryBtnText}>เริ่มสแกนตอนนี้</Text>
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    </View>
+                    <EmptyState
+                        icon="camera-outline"
+                        title="ฟาร์มของคุณยังว่างอยู่"
+                        subtitle={`เริ่มต้นวินิจฉัยสุขภาพพืชด้วย AI วันนี้
+เพื่อให้พืชของคุณเติบโตได้อย่างสมบูรณ์แบบ`}
+                        actionTitle="เริ่มสแกนตอนนี้"
+                        actionIcon="scan-outline"
+                        onAction={() => setPickerVisible(true)}
+                    />
                 ) : (
-                    <View style={{ padding: scale(20) }}>
+                    <View style={{ padding: scale(16) }}>
                         <View style={styles.historyHeader}>
                             <Text style={styles.historyTitle}>ประวัติสแกนล่าสุด</Text>
                             <View style={styles.countBadge}>
@@ -154,7 +146,7 @@ const Scanvegetables: React.FC = ({ navigation }: any) => {
                                 <TouchableOpacity 
                                     key={item.id} 
                                     style={styles.gridCard}
-                                    onPress={() => navigation.navigate('HistoryDetail', { analysisId: item.id })}
+                                    onPress={() => navigation.navigate('HistoryDetail', { analysisId: item.id, analysis: item })}
                                     onLongPress={() => handleDeleteHistory(item.id)}
                                 >
                                     <View style={styles.imageBox}>
@@ -164,13 +156,14 @@ const Scanvegetables: React.FC = ({ navigation }: any) => {
                                                 : `data:image/jpeg;base64,${item.image_base64}`
                                             }}
                                             style={styles.img}
+                                            resizeMode="cover"
                                         />
-                                        <View style={[styles.statusDot, { backgroundColor: item.health_status === 'Danger' ? '#EF4444' : '#22C55E' }]} />
+                                        <View style={[styles.statusDot, { backgroundColor: healthBadge(item.health_status).color }]} />
                                     </View>
                                     <View style={styles.metaBox}>
-                                        <Text style={styles.dateText}>{new Date(item.timestamp).toLocaleDateString('th-TH')}</Text>
-                                        <Text style={[styles.statusText, { color: item.health_status === 'Danger' ? '#EF4444' : '#22C55E' }]}>
-                                            {item.health_status === 'Danger' ? 'พบโรค' : 'ปกติ'}
+                                        <Text style={styles.dateText} numberOfLines={1}>{formatDayMonth(item.timestamp)}</Text>
+                                        <Text style={[styles.statusText, { color: healthBadge(item.health_status).color }]} numberOfLines={1}>
+                                            {healthBadge(item.health_status).text}
                                         </Text>
                                     </View>
                                 </TouchableOpacity>
@@ -201,49 +194,5 @@ const Scanvegetables: React.FC = ({ navigation }: any) => {
         </View>
     );
 };
-
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#F8FAFC' },
-    addBtnHeader: { 
-        width: scale(38), 
-        height: scale(38), 
-        borderRadius: scale(19), 
-        backgroundColor: '#F0FDF4', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        elevation: 4,
-        shadowColor: theme.colors.primary,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 5,
-        borderWidth: 1,
-        borderColor: '#DCFCE7'
-    },
-    emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: verticalScale(100), paddingHorizontal: scale(40) },
-    emptyIconCircle: { width: scale(140), height: scale(140), borderRadius: scale(70), backgroundColor: '#E8F5E9', justifyContent: 'center', alignItems: 'center', marginBottom: verticalScale(30) },
-    emptyTitle: { fontSize: moderateScale(22), fontWeight: 'bold', color: '#1E293B', marginBottom: verticalScale(12), textAlign: 'center' },
-    emptySubtitle: { fontSize: moderateScale(14), color: '#64748B', textAlign: 'center', lineHeight: 22, marginBottom: verticalScale(40) },
-    primaryActionBtn: { width: '100%', height: verticalScale(56), borderRadius: scale(28), overflow: 'hidden', elevation: 8, shadowColor: theme.colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 10 },
-    primaryBtnGradient: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-    primaryBtnText: { color: '#fff', fontSize: moderateScale(16), fontWeight: 'bold', marginLeft: scale(10) },
-    historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: verticalScale(20) },
-    historyTitle: { fontSize: moderateScale(18), fontWeight: 'bold', color: '#1E293B' },
-    countBadge: { backgroundColor: '#F1F5F9', paddingHorizontal: scale(10), paddingVertical: scale(4), borderRadius: scale(20) },
-    countText: { fontSize: moderateScale(12), color: '#64748B', fontWeight: 'bold' },
-    gridContainer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-    gridCard: { width: '23%', marginBottom: verticalScale(15), alignItems: 'center' },
-    imageBox: { width: '100%', aspectRatio: 1, borderRadius: scale(12), overflow: 'hidden', backgroundColor: '#E2E8F0', position: 'relative' },
-    img: { width: '100%', height: '100%' },
-    statusDot: { position: 'absolute', top: scale(4), right: scale(4), width: scale(10), height: scale(10), borderRadius: scale(5), borderWidth: 2, borderColor: '#fff' },
-    metaBox: { marginTop: verticalScale(6), alignItems: 'center' },
-    dateText: { fontSize: moderateScale(9), color: '#94A3B8', fontWeight: 'bold' },
-    statusText: { fontSize: moderateScale(10), fontWeight: 'bold' },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.4)', justifyContent: 'flex-end' },
-    modalContent: { backgroundColor: '#fff', borderTopLeftRadius: scale(32), borderTopRightRadius: scale(32), padding: scale(24), paddingBottom: verticalScale(40) },
-    modalTitle: { fontSize: moderateScale(18), fontWeight: 'bold', color: '#1E293B', textAlign: 'center', marginBottom: verticalScale(24) },
-    modalGrid: { flexDirection: 'row', justifyContent: 'space-around' },
-    modalItem: { alignItems: 'center', padding: scale(15) },
-    modalLabel: { marginTop: scale(10), fontSize: moderateScale(14), fontWeight: 'bold', color: '#475569' }
-});
 
 export default Scanvegetables;

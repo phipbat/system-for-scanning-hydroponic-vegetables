@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { theme } from './theme';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 
-export const styles = StyleSheet.create({
+export const cameraAlertsStyles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: theme.colors.background,
@@ -16,23 +16,23 @@ export const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        padding: scale(20),
+        padding: scale(16),
     },
     loadingText: {
         marginTop: verticalScale(12),
         color: theme.colors.textSecondary,
-        fontSize: moderateScale(16),
+        fontSize: fontScale(13.5),
     },
     emptyText: {
         marginTop: verticalScale(16),
         color: theme.colors.text,
-        fontSize: moderateScale(18),
+        fontSize: fontScale(15.5),
         fontWeight: '600',
     },
     emptySubtext: {
         marginTop: verticalScale(8),
         color: theme.colors.textSecondary,
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
     },
 
     // ── Card ──
@@ -72,12 +72,12 @@ export const styles = StyleSheet.create({
     },
     cameraTagText: {
         marginLeft: scale(4),
-        fontSize: moderateScale(12),
+        fontSize: fontScale(12),
         color: theme.colors.text,
         fontWeight: '500',
     },
     timeText: {
-        fontSize: moderateScale(12),
+        fontSize: fontScale(12),
         color: theme.colors.textSecondary,
     },
     mainInfo: {
@@ -90,17 +90,17 @@ export const styles = StyleSheet.create({
         marginTop: verticalScale(2),
     },
     plantName: {
-        fontSize: moderateScale(18),
+        fontSize: fontScale(15.5),
         color: theme.colors.text,
         fontWeight: '600',
         marginBottom: verticalScale(4),
     },
     healthStatus: {
-        fontSize: moderateScale(15),
+        fontSize: fontScale(15),
         lineHeight: verticalScale(22),
     },
     recommendationText: {
-        fontSize: moderateScale(13),
+        fontSize: fontScale(13),
         color: theme.colors.text,
         marginTop: verticalScale(4),
         fontStyle: 'italic',
@@ -117,7 +117,7 @@ export const styles = StyleSheet.create({
         paddingTop: verticalScale(12),
     },
     confidenceText: {
-        fontSize: moderateScale(13),
+        fontSize: fontScale(13),
         color: theme.colors.textSecondary,
     },
     severityBadge: {
@@ -126,7 +126,7 @@ export const styles = StyleSheet.create({
         borderRadius: scale(12),
     },
     severityText: {
-        fontSize: moderateScale(12),
+        fontSize: fontScale(12),
         fontWeight: '600',
     },
 });

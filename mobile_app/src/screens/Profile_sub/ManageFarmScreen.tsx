@@ -1,16 +1,19 @@
 // ไฟล์สำหรับหน้า ManageFarmScreen (หน้าจอจัดการแปลงผักและข้อมูลพืชในระบบ)
 import React, { useState, useEffect } from 'react';
 import {
-    View, StyleSheet, FlatList, TouchableOpacity,
+    View, FlatList, TouchableOpacity,
     ActivityIndicator, Alert, RefreshControl, StatusBar,
 } from 'react-native';
 import Text from '../../components/CustomText';
+import EmptyState from '../../components/EmptyState';
+import AppButton from '../../components/AppButton';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
-import { scale, verticalScale, moderateScale } from '../../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
 import { getUser, fetchPlants, deletePlant, AuthUser, PlantRecord } from '../../services/api';
 import ActionBar from '../../components/ActionBar';
+import { manageFarmStyles as styles } from '../../styles/manageFarmStyles';
 
 const ManageFarmScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -102,27 +105,25 @@ const ManageFarmScreen: React.FC = ({ navigation }: any) => {
 
             <View style={styles.headerRow}>
                 <Text style={styles.countText}>รายการทั้งหมด ({plants.length})</Text>
-                <TouchableOpacity 
-                    style={styles.addBtn}
+                <AppButton
+                    title="เพิ่มพืชใหม่"
+                    icon="add"
                     onPress={() => Alert.alert('Coming Soon', 'ฟีเจอร์การเพิ่มพืชกำลังอยู่ระหว่างการพัฒนา')}
-                >
-                    <Ionicons name="add" size={20} color="#2E7D32" />
-                    <Text style={styles.addBtnText}>เพิ่มพืชใหม่</Text>
-                </TouchableOpacity>
+                />
             </View>
 
             <FlatList
                 data={plants}
                 renderItem={renderItem}
                 keyExtractor={(item) => item.id.toString()}
-                contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 20 }]}
+                contentContainerStyle={[styles.listContent, { flexGrow: 1, paddingBottom: insets.bottom + 20 }]}
                 ListEmptyComponent={
                     !loading ? (
-                        <View style={styles.emptyState}>
-                            <MaterialCommunityIcons name="sprout-outline" size={60} color="#B0B8C1" />
-                            <Text style={styles.emptyTitle}>ไม่มีข้อมูลต้นพืช</Text>
-                            <Text style={styles.emptySub}>เริ่มบันทึกข้อมูลพืชของคุณเพื่อติดตามการเติบโต</Text>
-                        </View>
+                        <EmptyState
+                            icon="leaf-outline"
+                            title="ไม่มีข้อมูลต้นพืช"
+                            subtitle="เริ่มบันทึกข้อมูลพืชของคุณเพื่อติดตามการเติบโต"
+                        />
                     ) : null
                 }
                 refreshControl={
@@ -133,117 +134,5 @@ const ManageFarmScreen: React.FC = ({ navigation }: any) => {
         </View>
     );
 };
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#ffffff',
-    },
-    headerRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingHorizontal: scale(20),
-        paddingVertical: verticalScale(15),
-    },
-    countText: {
-        fontSize: moderateScale(14),
-        fontWeight: '700',
-        color: '#6c757d',
-    },
-    addBtn: {
-        flexDirection: 'row',
-        backgroundColor: '#ffffff',
-        paddingHorizontal: scale(12),
-        paddingVertical: verticalScale(8),
-        borderRadius: scale(12),
-        alignItems: 'center',
-        borderWidth: 1.5,
-        borderColor: '#2E7D32',
-    },
-    addBtnText: {
-        color: '#2E7D32',
-        fontWeight: 'bold',
-        fontSize: moderateScale(12),
-        marginLeft: 4,
-    },
-    listContent: {
-        paddingHorizontal: scale(20),
-    },
-    plantCard: {
-        flexDirection: 'row',
-        backgroundColor: '#ffffff',
-        borderRadius: scale(20),
-        padding: scale(16),
-        marginBottom: verticalScale(12),
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.03)',
-        alignItems: 'center',
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-    },
-    plantIconBox: {
-        width: scale(54),
-        height: scale(54),
-        backgroundColor: '#E8F5E9',
-        borderRadius: scale(18),
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: scale(15),
-    },
-    plantInfo: {
-        flex: 1,
-    },
-    plantName: {
-        fontSize: moderateScale(16),
-        fontWeight: 'bold',
-        color: '#1a1a2e',
-        marginBottom: 2,
-    },
-    plantDetails: {
-        fontSize: moderateScale(12),
-        color: '#6c757d',
-        marginBottom: 6,
-    },
-    statusBadge: {
-        alignSelf: 'flex-start',
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 8,
-    },
-    statusText: {
-        fontSize: moderateScale(10),
-        fontWeight: 'bold',
-    },
-    deleteBtn: {
-        padding: scale(8),
-    },
-    centeredLoading: {
-        position: 'absolute',
-        top: '50%',
-        alignSelf: 'center',
-    },
-    emptyState: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: verticalScale(100),
-        paddingHorizontal: scale(40),
-    },
-    emptyTitle: {
-        fontSize: moderateScale(18),
-        fontWeight: 'bold',
-        color: '#1a1a2e',
-        marginTop: verticalScale(20),
-    },
-    emptySub: {
-        fontSize: moderateScale(14),
-        color: '#6c757d',
-        textAlign: 'center',
-        marginTop: verticalScale(8),
-    },
-});
 
 export default ManageFarmScreen;

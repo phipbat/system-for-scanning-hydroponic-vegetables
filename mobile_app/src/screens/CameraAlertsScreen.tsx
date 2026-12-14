@@ -2,19 +2,21 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, FlatList, ActivityIndicator, Alert, StatusBar } from 'react-native';
 import Text from '../components/CustomText';
+import EmptyState from '../components/EmptyState';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchCameraAlerts, CameraAnalysisRecord } from '../services/api';
 import ActionBar from '../components/ActionBar';
-import { styles } from '../styles/cameraAlertsStyles';
+import { cameraAlertsStyles as styles } from '../styles/cameraAlertsStyles';
 import { theme } from '../styles/theme';
 import { verticalScale } from '../utils/responsive';
+import { formatDateTime as formatDate } from '../utils/format';
 
 const CameraAlertsScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
     const [alerts, setAlerts] = useState<CameraAnalysisRecord[]>([]);
     const [loading, setLoading] = useState(true);
-    const pollRef = useRef<NodeJS.Timeout | null>(null);
+    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const loadAlerts = async () => {
         try {
@@ -53,14 +55,6 @@ const CameraAlertsScreen: React.FC = ({ navigation }: any) => {
             case 'low':    return 'checkmark-circle';
             default:       return 'information-circle';
         }
-    };
-
-    const formatDate = (isoString: string) => {
-        if (!isoString) return '';
-        return new Date(isoString).toLocaleString('th-TH', {
-            year: 'numeric', month: 'short', day: 'numeric',
-            hour: '2-digit', minute: '2-digit',
-        });
     };
 
     const renderItem = ({ item }: { item: CameraAnalysisRecord }) => {
@@ -124,11 +118,11 @@ const CameraAlertsScreen: React.FC = ({ navigation }: any) => {
                     <Text style={styles.loadingText}>กำลังดึงข้อมูล...</Text>
                 </View>
             ) : alerts.length === 0 ? (
-                <View style={styles.centerContainer}>
-                    <MaterialCommunityIcons name="shield-check-outline" size={80} color={theme.colors.textSecondary} />
-                    <Text style={styles.emptyText}>ไม่มีการแจ้งเตือนความผิดปกติ</Text>
-                    <Text style={styles.emptySubtext}>สวนของคุณปกติดีในขณะนี้</Text>
-                </View>
+                <EmptyState
+                    icon="shield-checkmark-outline"
+                    title="ไม่มีการแจ้งเตือนความผิดปกติ"
+                    subtitle="สวนของคุณปกติดีในขณะนี้"
+                />
             ) : (
                 <FlatList
                     data={alerts}

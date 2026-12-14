@@ -7,20 +7,24 @@ import {
 } from 'react-native';
 import TextInput from '../components/CustomTextInput';
 import Text from '../components/CustomText';
-import * as ImagePicker from 'expo-image-picker';
+import EmptyState from '../components/EmptyState';
+import AppButton from '../components/AppButton';
+import { pickImageWithCrop, takePhotoWithCrop } from '../utils/pickImages';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineChart } from 'react-native-chart-kit';
 import ActionBar from '../components/ActionBar';
-import { styles } from '../styles/growthStyles';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
-import { GEMINI_API_URL } from '../services/geminiConfig';
+import LeafColorScatter, { parseLeafColors } from '../components/LeafColorScatter';
+import MeasureRow, { measuresFromAnalysis } from '../components/MeasureRow';
+import { formatShortDateTime, formatRelative } from '../utils/format';
+import { growthStyles as styles } from '../styles/growthStyles';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 import { theme } from '../styles/theme';
 import { 
     API_BASE_URL,
-    fetchPlants, fetchPlantDetail, createPlant, deletePlant, 
-    apiSyncAnalysis, apiDeleteAnalysis, PlantRecord, CameraAnalysisRecord 
+    fetchPlants, fetchPlantDetail, createPlant, deletePlant, fetchCameras, setPlantCamera, analyzeCameraNow, CameraRecord, 
+    apiDeleteAnalysis, PlantRecord, CameraAnalysisRecord 
 } from '../services/api';
 
 const SCREEN_W = Dimensions.get('window').width;
@@ -36,9 +40,7 @@ const GrowthChart = ({ label, data, color }: { label: string; data: number[]; co
 
     return (
         <View style={{ marginBottom: 16 }}>
-            <Text style={{ fontSize: moderateScale(12), fontWeight: '700', color: '#374151', marginBottom: 8, marginLeft: 4 }}>
-                {label}
-            </Text>
+            <Text style={styles.chartLabel}>{label}</Text>
             <LineChart
                 data={{ 
                     labels: labels, 
@@ -83,28 +85,24 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
     // สถานะ UI (UI States)
     const [showAddPlant, setShowAddPlant] = useState(false);
     const [newPlantName, setNewPlantName] = useState('');
-    const [showAddEntry, setShowAddEntry] = useState(false);
-    
-    // สถานะการบันทึกข้อมูล (Entry States)
-    const [entryNote, setEntryNote] = useState('');
-    const [entryImage, setEntryImage] = useState<{ uri: string; base64: string } | null>(null);
-    const [isAnalyzing, setIsAnalyzing] = useState(false);
-    const [analysisResult, setAnalysisResult] = useState<{
-        summary: string;
-        plant_height: number | null;
-        canopy_width: number | null;
-        leaf_width: number | null;
-        leaf_count: number | null;
-        fresh_weight_with_root: number | null;
-        health_status: string;
-        confidence: number;
-    } | null>(null);
+    const [cameras, setCameras] = useState<CameraRecord[]>([]);
+    const [newPlantCamera, setNewPlantCamera] = useState<number | null>(null);
+    const [cameraTick, setCameraTick] = useState(Date.now());
+    const [isCameraBusy, setIsCameraBusy] = useState(false);
+    // หน้านี้เป็นหน้าอ่านอย่างเดียว การวิเคราะห์ใช้เครื่องมือตัวเดียวกับหน้าสแกน
+    // เดิมมี prompt ของตัวเองซึ่งไม่คืนสีใบและอาการ/วิธีแก้ ข้อมูลที่บันทึกจึงไม่ครบ
+    const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
 
     // โหลดไฟล์เริ่มต้นและการรีเฟรชข้อมูลหน้า (Initial Load & Focus Refetch)
+    const selectedPlantId = selectedPlant?.id;
     useFocusEffect(
         useCallback(() => {
             loadPlants();
-        }, [])
+            // กลับจากหน้าสแกนต้องเห็นรายการที่เพิ่งบันทึกทันที
+            if (selectedPlantId) fetchPlantDetail(selectedPlantId)
+                .then(detail => setSelectedPlant(detail))
+                .catch(() => {});
+        }, [selectedPlantId])
     );
 
     // ระบบ Polling สำหรับรายละเอียดพืช (อัปเดตทุกๆ 60 วินาที)
@@ -135,6 +133,8 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
             if (showLoading) setIsRefreshing(true);
             const detail = await fetchPlantDetail(plant.id);
             setSelectedPlant(detail);
+            // เผื่อแปลงนี้ยังไม่ได้ผูกกล้อง จะได้มีรายชื่อให้เลือกทันที
+            fetchCameras().then(setCameras).catch(() => {});
         } catch (e) {
             console.error('ดึงรายละเอียดพืชไม่สำเร็จ:', e);
         } finally {
@@ -142,11 +142,56 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
         }
     };
 
+    // เปิดฟอร์มแล้วดึงรายชื่อกล้องมาให้เลือก กล้องล่มก็ยังสร้างแปลงได้ แค่ไม่มีให้เลือก
+    const openAddPlant = async () => {
+        setNewPlantName('');
+        setNewPlantCamera(null);
+        setShowAddPlant(true);
+        try {
+            setCameras(await fetchCameras());
+        } catch (e) {
+            setCameras([]);
+        }
+    };
+
+    // ผูกกล้องให้แปลงที่เปิดอยู่ ใช้ตอนสร้างแปลงไปแล้วแต่ยังไม่ได้เลือกกล้อง
+    const linkCamera = async (cameraId: number) => {
+        if (!selectedPlant) return;
+        try {
+            await setPlantCamera(selectedPlant.id, cameraId);
+            const detail = await fetchPlantDetail(selectedPlant.id);
+            setSelectedPlant(detail);
+            setCameraTick(Date.now());
+        } catch (e: any) {
+            Alert.alert('ผูกกล้องไม่สำเร็จ', e?.message || 'ลองใหม่อีกครั้ง');
+        }
+    };
+
+    // สั่งวิเคราะห์จากภาพกล้องของแปลงนี้ ผลจะถูกบันทึกเข้าแปลงให้เอง
+    const analyzeFromCamera = async () => {
+        if (!selectedPlant?.camera || isCameraBusy) return;
+        try {
+            setIsCameraBusy(true);
+            await analyzeCameraNow(selectedPlant.camera.id);
+            const detail = await fetchPlantDetail(selectedPlant.id);
+            setSelectedPlant(detail);
+            setCameraTick(Date.now());
+        } catch (e: any) {
+            Alert.alert('วิเคราะห์ไม่สำเร็จ', e?.message || 'ดึงภาพจากกล้องไม่ได้ ลองใหม่อีกครั้ง');
+        } finally {
+            setIsCameraBusy(false);
+        }
+    };
+
     const handleAddPlant = async () => {
         if (!newPlantName.trim()) return;
         try {
             setIsRefreshing(true);
-            await createPlant({ name: newPlantName.trim() });
+            await createPlant({
+                name: newPlantName.trim(),
+                // ผูกกล้องตั้งแต่ตอนสร้าง แปลงนี้จะได้ดึงภาพมาวิเคราะห์ได้เลย
+                ...(newPlantCamera ? { camera_id: newPlantCamera } : {}),
+            });
             setNewPlantName('');
             setShowAddPlant(false);
             loadPlants();
@@ -175,109 +220,31 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
     };
 
     // ฟังก์ชันถ่ายรูป / เลือกรูป — วิเคราะห์อัตโนมัติหลังจากเลือกแล้ว
+    const MAX_IMAGES = 4;
+
+    // ไม่วิเคราะห์เองแล้ว ส่งรูปต่อให้หน้าสแกนพร้อมบอกว่าเป็นแปลงไหน
+    const goAnalyze = (assets: any[]) => {
+        const images = assets
+            .filter(asset => asset?.base64)
+            .slice(0, MAX_IMAGES)
+            .map(asset => ({ uri: asset.uri, base64: asset.base64 }));
+        if (images.length === 0) return;
+
+        setSourcePickerOpen(false);
+        navigation.navigate('CameraAnalyze', { initialImages: images, plant: selectedPlant });
+    };
+
+    // เข้าหน้าวิเคราะห์ด้วยรูปแรก จุดที่เหลือไปกดเพิ่มต่อในหน้านั้นได้เลย
     const takePhoto = async () => {
-        const result = await ImagePicker.launchCameraAsync({ quality: 0.5, base64: true });
-        if (!result.canceled && result.assets[0]?.base64) {
-            const img = { uri: result.assets[0].uri, base64: result.assets[0].base64 };
-            setEntryImage(img);
-            setAnalysisResult(null);
-            runAnalysis(img.base64);
-        }
+        setSourcePickerOpen(false);
+        const picked = await takePhotoWithCrop();
+        if (picked) goAnalyze([picked]);
     };
 
     const pickImage = async () => {
-        const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.5, base64: true });
-        if (!result.canceled && result.assets[0]?.base64) {
-            const img = { uri: result.assets[0].uri, base64: result.assets[0].base64 };
-            setEntryImage(img);
-            setAnalysisResult(null);
-            runAnalysis(img.base64);
-        }
-    };
-
-    // รันการวิเคราะห์ด้วย AI และดึงค่าการวัดผลต่างๆออกมา
-    const runAnalysis = async (base64: string) => {
-        setIsAnalyzing(true);
-        try {
-            const prompt = `วิเคราะห์ภาพผักไฮโดรโปนิกส์ ประเมินค่าเติบโตจากภาพ ตอบกลับในรูปแบบ JSON เดียว:
-{
-  "summary": "(สรุปสุขภาพและคำแนะนำ 2-3 ประโยค ภาษาไทย)",
-  "plant_height": (ความสูง ซม. เลขทศนิยม หรือ null),
-  "canopy_width": (ความกว้างพุ่ม ซม. หรือ null),
-  "leaf_width": (ความกว้างใบ ซม. หรือ null),
-  "leaf_count": (จำนวนใบ เลขเต็ม หรือ null),
-  "fresh_weight": (น้ำหนักสด กรัม หรือ null),
-  "health_status": "Healthy"|"Warning"|"Danger",
-  "confidence": (0-100)
-}
-ตอบเป็น JSON สะอาดเท่านั้น`;
-
-            const response = await fetch(GEMINI_API_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    contents: [{ parts: [
-                        { text: prompt },
-                        { inlineData: { mimeType: 'image/jpeg', data: base64 } }
-                    ]}]
-                })
-            });
-            const raw = await response.json();
-            const text = raw.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-            const jsonMatch = text.match(/\{[\s\S]*\}/);
-            let parsed: any = {};
-            if (jsonMatch) {
-                try { parsed = JSON.parse(jsonMatch[0]); } catch {}
-            }
-            // ดึงค่าเดิมมาเตรียมไว้ (Fallback Values)
-            const prev = selectedPlant?.latest_analysis || selectedPlant?.latestAnalysis;
-
-            setAnalysisResult({
-                summary: parsed.summary || 'วิเคราะห์เสร็จแล้ว',
-                plant_height: (parsed.plant_height ?? prev?.plant_height) ?? null,
-                canopy_width: (parsed.canopy_width ?? prev?.canopy_width) ?? null,
-                leaf_width: (parsed.leaf_width ?? prev?.leaf_width) ?? null,
-                leaf_count: (parsed.leaf_count ?? prev?.leaf_count) ?? null,
-                fresh_weight_with_root: (parsed.fresh_weight ?? prev?.fresh_weight_with_root) ?? null,
-                health_status: parsed.health_status || 'Healthy',
-                confidence: parsed.confidence || 80,
-            });
-        } catch (e) {
-            Alert.alert('ผิดพลาด', 'ไม่สามารถวิเคราะห์ได้');
-        } finally {
-            setIsAnalyzing(false);
-        }
-    };
-
-    const addEntry = async () => {
-        if (!entryImage || !selectedPlant || !analysisResult) return;
-        setIsAnalyzing(true);
-        try {
-            await apiSyncAnalysis({
-                plant_id: selectedPlant.id,
-                plant_name: selectedPlant.name,
-                image_base64: entryImage.base64,
-                diagnosis_summary: analysisResult.summary,
-                plant_height: analysisResult.plant_height as any,
-                canopy_width: analysisResult.canopy_width as any,
-                leaf_width: analysisResult.leaf_width as any,
-                leaf_count: analysisResult.leaf_count as any,
-                fresh_weight_with_root: analysisResult.fresh_weight_with_root as any,
-                health_status: analysisResult.health_status,
-                confidence: analysisResult.confidence,
-                source: 'Manual Tracking'
-            });
-            handleSelectPlant(selectedPlant);
-            setEntryImage(null);
-            setEntryNote('');
-            setAnalysisResult(null);
-            setShowAddEntry(false);
-            Alert.alert('สำเร็จ', 'บันทึกข้อมูลเรียบร้อยแล้ว');
-        } catch (e: any) {
-            Alert.alert('ผิดพลาด', e.message);
-        } finally {
-            setIsAnalyzing(false);
-        }
+        setSourcePickerOpen(false);
+        const picked = await pickImageWithCrop();
+        if (picked) goAnalyze([picked]);
     };
 
     const handleDeleteEntry = (id: number) => {
@@ -306,23 +273,23 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
                     subtitle="ภาพรวมการปลูก" 
                     showBack={true} 
                     rightAction={
-                        <TouchableOpacity onPress={() => setShowAddPlant(true)} style={styles.addBtnDark}>
+                        <TouchableOpacity onPress={openAddPlant} style={styles.addBtnDark}>
                             <Ionicons name="add" size={24} color={theme.colors.primary} />
                         </TouchableOpacity>
                     }
                 />
 
                 {plants.length === 0 ? (
-                    <View style={styles.emptyContainer}>
-                        <MaterialCommunityIcons name="sprout-outline" size={60} color={theme.colors.textSecondary} />
-                        <Text style={styles.emptyText}>ยังไม่มีรายการแปลงผัก</Text>
-                        <Text style={styles.emptySubtext}>กดปุ่ม + เพื่อเพิ่มแปลงใหม่</Text>
-                    </View>
+                    <EmptyState
+                        icon="leaf-outline"
+                        title="ยังไม่มีรายการแปลงผัก"
+                        subtitle="กดปุ่ม + ด้านบนเพื่อเพิ่มแปลงใหม่"
+                    />
                 ) : (
                     <FlatList
                         data={plants}
                         keyExtractor={item => item.id.toString()}
-                        contentContainerStyle={{ padding: scale(16), paddingBottom: insets.bottom + scale(20) }}
+                        contentContainerStyle={{ padding: scale(16), paddingBottom: insets.bottom + scale(90) }}
                         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={loadPlants} />}
                         renderItem={({ item }) => (
                             <TouchableOpacity
@@ -367,13 +334,46 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
                                 onChangeText={setNewPlantName}
                                 autoFocus
                             />
+
+                            {/* ผูกกล้องให้แปลงตั้งแต่ตอนสร้าง แดชบอร์ดของแปลงจะได้มีภาพมาวิเคราะห์ */}
+                            <Text style={styles.pickerLabel}>กล้องประจำแปลง</Text>
+                            {cameras.length === 0 ? (
+                                <Text style={styles.pickerEmpty}>ยังไม่มีกล้องในระบบ · เพิ่มได้ที่หน้ากล้องสด</Text>
+                            ) : (
+                                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pickerRow}>
+                                    <TouchableOpacity
+                                        style={[styles.pickerChip, newPlantCamera === null && styles.pickerChipActive]}
+                                        onPress={() => setNewPlantCamera(null)}
+                                    >
+                                        <Text style={[styles.pickerChipText, newPlantCamera === null && styles.pickerChipTextActive]}>
+                                            ไม่ผูกกล้อง
+                                        </Text>
+                                    </TouchableOpacity>
+                                    {cameras.map(camera => (
+                                        <TouchableOpacity
+                                            key={camera.id}
+                                            style={[styles.pickerChip, newPlantCamera === camera.id && styles.pickerChipActive]}
+                                            onPress={() => setNewPlantCamera(camera.id)}
+                                        >
+                                            <Text
+                                                style={[styles.pickerChipText, newPlantCamera === camera.id && styles.pickerChipTextActive]}
+                                                numberOfLines={1}
+                                            >
+                                                {camera.name}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    ))}
+                                </ScrollView>
+                            )}
+
                             <View style={styles.modalActions}>
-                                <TouchableOpacity style={styles.modalCancel} onPress={() => { setShowAddPlant(false); setNewPlantName(''); }}>
-                                    <Text style={{ color: '#666', fontWeight: '600' }}>ยกเลิก</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity style={styles.modalConfirm} onPress={handleAddPlant}>
-                                    <Text style={{ color: '#fff', fontWeight: 'bold' }}>สร้าง</Text>
-                                </TouchableOpacity>
+                                <AppButton
+                                    title="ยกเลิก"
+                                    variant="ghost"
+                                    onPress={() => { setShowAddPlant(false); setNewPlantName(''); setNewPlantCamera(null); }}
+                                    style={{ flex: 1, minWidth: 0 }}
+                                />
+                                <AppButton title="สร้าง" onPress={handleAddPlant} style={{ flex: 1, minWidth: 0 }} />
                             </View>
                         </View>
                     </View>
@@ -392,21 +392,21 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
                 showBack={true} 
                 onBack={() => setSelectedPlant(null)}
                 rightAction={
-                    <TouchableOpacity onPress={() => setShowAddEntry(true)} style={styles.addBtnDark}>
+                    <TouchableOpacity onPress={() => setSourcePickerOpen(true)} style={styles.addBtnDark}>
                         <Ionicons name="camera-outline" size={22} color="#1a1a2e" />
                     </TouchableOpacity>
                 }
             />
 
             {selectedPlant.analyses?.length === 0 ? (
-                <View style={styles.emptyContainer}>
-                    <Ionicons name="camera-outline" size={60} color={theme.colors.textSecondary} />
-                    <Text style={styles.emptyText}>ยังไม่มีบันทึกการเจริญเติบโต</Text>
-                    <Text style={styles.emptySubtext}>กดปุ่มกล้องเพื่อบันทึกครั้งแรก</Text>
-                </View>
+                <EmptyState
+                    icon="camera-outline"
+                    title="ยังไม่มีบันทึกการเจริญเติบโต"
+                    subtitle="กดปุ่มกล้องด้านบนเพื่อบันทึกครั้งแรก"
+                />
             ) : (
                 <ScrollView
-                    contentContainerStyle={{ padding: scale(16), paddingBottom: insets.bottom + scale(20) }}
+                    contentContainerStyle={{ padding: scale(16), paddingBottom: insets.bottom + scale(90) }}
                     refreshControl={
                         <RefreshControl 
                             refreshing={isRefreshing} 
@@ -416,39 +416,78 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
                     }
                 >
 
-                    {/* ---- Latest Stats Row (Stat Boxes) ---- */}
+                    {/* กล้องประจำแปลง ดึงภาพสดมาวิเคราะห์ได้โดยไม่ต้องถ่ายเอง */}
+                    <View style={styles.measureContainer}>
+                        <View style={styles.measureHeader}>
+                            <Text style={styles.measureTitle}>กล้องประจำแปลง</Text>
+                        </View>
+
+                        {selectedPlant.camera ? (
+                            <>
+                                <TouchableOpacity activeOpacity={0.85} onPress={analyzeFromCamera} disabled={isCameraBusy}>
+                                    <Image
+                                        source={{ uri: `${API_BASE_URL}/api/camera/snapshot/${selectedPlant.camera.id}?t=${cameraTick}` }}
+                                        style={styles.plantCameraShot}
+                                        resizeMode="cover"
+                                    />
+                                </TouchableOpacity>
+                                <View style={styles.plantCameraRow}>
+                                    <View style={[
+                                        styles.plantCameraDot,
+                                        { backgroundColor: selectedPlant.camera.status === 'active' ? '#15803D' : '#94A3B8' },
+                                    ]} />
+                                    <Text style={styles.plantCameraName} numberOfLines={1}>{selectedPlant.camera.name}</Text>
+                                    <TouchableOpacity onPress={() => setCameraTick(Date.now())} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                                        <Ionicons name="refresh-outline" size={moderateScale(16)} color={theme.colors.primary} />
+                                    </TouchableOpacity>
+                                </View>
+                                <AppButton
+                                    title={isCameraBusy ? 'กำลังวิเคราะห์...' : 'วิเคราะห์จากกล้องตอนนี้'}
+                                    icon="scan-outline"
+                                    onPress={analyzeFromCamera}
+                                    loading={isCameraBusy}
+                                    disabled={isCameraBusy}
+                                    fullWidth
+                                    style={{ marginTop: verticalScale(10) }}
+                                />
+                            </>
+                        ) : (
+                            <>
+                                <Text style={styles.pickerEmpty}>แปลงนี้ยังไม่ได้ผูกกล้อง</Text>
+                                {cameras.length > 0 && (
+                                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pickerRow}>
+                                        {cameras.map(camera => (
+                                            <TouchableOpacity
+                                                key={camera.id}
+                                                style={styles.pickerChip}
+                                                onPress={() => linkCamera(camera.id)}
+                                            >
+                                                <Text style={styles.pickerChipText} numberOfLines={1}>{camera.name}</Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </ScrollView>
+                                )}
+                            </>
+                        )}
+                    </View>
+
+                    {/* ค่าวัดล่าสุด ใช้คอมโพเนนต์กลาง หน้าตาตรงกับหน้าอื่น */}
+                    {selectedPlant.analyses?.[0] && (
+                        <MeasureRow values={measuresFromAnalysis(selectedPlant.analyses[0])} title="ค่าวิเคราะห์ล่าสุด" />
+                    )}
+
+                    {/* ---- สีใบจากการสแกนล่าสุด ชุดเดียวกับหน้าวิเคราะห์และหน้ารายละเอียดประวัติ ---- */}
                     {(() => {
                         const latest = selectedPlant.analyses?.[0];
-                        if (!latest) return null;
-                        const statItems = [
-                            { label: 'ความสูง', val: latest.plant_height, unit: 'ชม.' },
-                            { label: 'พุ่มใบ',   val: latest.canopy_width, unit: 'ชม.' },
-                            { label: 'กว้างใบ',  val: latest.leaf_width,   unit: 'ชม.' },
-                            { label: 'จำนวนใบ', val: latest.leaf_count,   unit: 'ใบ'  },
-                            { label: 'น้ำหนัก', val: latest.fresh_weight_with_root, unit: 'ก.' },
-                        ];
+                        const colors = parseLeafColors(latest);
+                        if (colors.length === 0) return null;
                         return (
-                            <ScrollView horizontal showsHorizontalScrollIndicator={false}
-                                style={{ marginBottom: 20 }} contentContainerStyle={{ gap: 10 }}>
-                                {statItems.map((s, i) => (
-                                    <View key={i} style={{
-                                        backgroundColor: '#f0fdf4', 
-                                        borderRadius: 12,
-                                        width: scale(72),
-                                        height: verticalScale(74),
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        borderWidth: 1, 
-                                        borderColor: '#dcfce7'
-                                    }}>
-                                        <Text style={{ fontSize: moderateScale(16), fontWeight: '900', color: '#166534' }}>
-                                            {s.val != null ? Number(s.val).toFixed(1) : '—'}
-                                        </Text>
-                                        <Text style={{ fontSize: moderateScale(8), color: '#16a34a', fontWeight: '800' }}>{s.unit}</Text>
-                                        <Text style={{ fontSize: moderateScale(8), color: '#4b5563', marginTop: 4, fontWeight: '600' }}>{s.label}</Text>
-                                    </View>
-                                ))}
-                            </ScrollView>
+                            <View style={styles.measureContainer}>
+                                <View style={styles.measureHeader}>
+                                    <Text style={styles.measureTitle}>การกระจายของสีใบ</Text>
+                                </View>
+                                <LeafColorScatter colors={colors} />
+                            </View>
                         );
                     })()}
 
@@ -456,16 +495,10 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
                     {selectedPlant.analyses && selectedPlant.analyses.length >= 1 && (() => {
                         const sorted = [...selectedPlant.analyses].reverse(); // เก่า→ใหม่
                         return (
-                            <View style={{
-                                backgroundColor: '#fff', borderRadius: 20,
-                                padding: 16, marginBottom: 20,
-                                shadowColor: '#000', shadowOpacity: 0.05,
-                                shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
-                                elevation: 2,
-                            }}>
-                                <Text style={{ fontSize: 13, fontWeight: '800', color: '#1f2937', marginBottom: 16 }}>
-                                    กราฟการเจริญเติบโต (บันทึกล่าสุด)
-                                </Text>
+                            <View style={styles.measureContainer}>
+                                <View style={styles.measureHeader}>
+                                    <Text style={styles.measureTitle}>กราฟการเจริญเติบโต</Text>
+                                </View>
                                 <GrowthChart
                                     label="ความสูงต้น (ซม.)"
                                     data={sorted.map(a => a.plant_height as number)}
@@ -491,38 +524,48 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
                                     data={sorted.map(a => a.fresh_weight_with_root as number)}
                                     color="#d97706"
                                 />
+                                {/* ใบเหลืองกับใบไหม้รวมกัน ยิ่งเส้นขึ้นแปลว่าต้นทรุดลง */}
+                                <GrowthChart
+                                    label="สัดส่วนใบเหลืองและใบไหม้ (%)"
+                                    data={sorted.map(a => {
+                                        // รอบไหนยังไม่มีข้อมูลสี ให้ข้ามไป ไม่งั้นเส้นจะดิ่งลงศูนย์ทั้งที่ไม่ได้แปลว่าดีขึ้น
+                                        if (a.color_yellow == null && a.color_brown == null) return NaN;
+                                        return Number(a.color_yellow ?? 0) + Number(a.color_brown ?? 0);
+                                    })}
+                                    color="#b45309"
+                                />
                             </View>
                         );
                     })()}
 
                     {/* ---- Data Table ---- */}
                     {selectedPlant.analyses && selectedPlant.analyses.length >= 1 && (
-                        <View style={{ marginBottom: 24, backgroundColor: '#fff', borderRadius: 20, padding: 16, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 }}>
-                            <Text style={{ fontSize: 13, fontWeight: '800', color: '#1f2937', marginBottom: 12 }}>
-                                ตารางข้อมูลการเติบโต
-                            </Text>
+                        <View style={styles.measureContainer}>
+                            <View style={styles.measureHeader}>
+                                <Text style={styles.measureTitle}>ตารางข้อมูลการเติบโต</Text>
+                            </View>
                             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                                 <View>
                                     {/* Table Header */}
-                                    <View style={{ flexDirection: 'row', backgroundColor: '#f0fdf4', paddingVertical: 10, borderRadius: 8, marginBottom: 4 }}>
-                                        <Text style={{ width: 110, textAlign: 'center', fontSize: 11, fontWeight: '800', color: '#166534' }}>วันที่ / เวลา</Text>
-                                        <Text style={{ width: 65, textAlign: 'center', fontSize: 11, fontWeight: '800', color: '#166534' }}>สูง(ซม.)</Text>
-                                        <Text style={{ width: 65, textAlign: 'center', fontSize: 11, fontWeight: '800', color: '#166534' }}>พุ่ม(ซม.)</Text>
-                                        <Text style={{ width: 65, textAlign: 'center', fontSize: 11, fontWeight: '800', color: '#166534' }}>ใบ(ซม.)</Text>
-                                        <Text style={{ width: 65, textAlign: 'center', fontSize: 11, fontWeight: '800', color: '#166534' }}>จำนวนใบ</Text>
-                                        <Text style={{ width: 65, textAlign: 'center', fontSize: 11, fontWeight: '800', color: '#166534' }}>น้ำหนัก(ก.)</Text>
+                                    <View style={styles.tableHeadRow}>
+                                        <Text style={styles.tableHeadCellDate}>วันที่ / เวลา</Text>
+                                        <Text style={styles.tableHeadCell}>สูง (ซม.)</Text>
+                                        <Text style={styles.tableHeadCell}>พุ่ม (ซม.)</Text>
+                                        <Text style={styles.tableHeadCell}>ใบ (ซม.)</Text>
+                                        <Text style={styles.tableHeadCell}>นับใบ</Text>
+                                        <Text style={styles.tableHeadCell}>น้ำหนัก (ก.)</Text>
                                     </View>
                                     {/* Table Rows */}
                                     {selectedPlant.analyses.map((item, index) => (
-                                        <View key={item.id.toString()} style={{ flexDirection: 'row', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#f1f5f9', backgroundColor: index % 2 === 0 ? '#fff' : '#fafafa' }}>
-                                            <Text style={{ width: 110, textAlign: 'center', fontSize: 10, color: '#475569', fontWeight: '600' }}>
-                                                {new Date(item.timestamp).toLocaleString('th-TH', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'})}
+                                        <View key={item.id.toString()} style={[styles.tableRow, index % 2 === 1 && styles.tableRowAlt]}>
+                                            <Text style={styles.tableCellDate}>
+                                                {formatShortDateTime(item.timestamp)}
                                             </Text>
-                                            <Text style={{ width: 65, textAlign: 'center', fontSize: 11, color: '#166534', fontWeight: '700' }}>{item.plant_height != null ? Number(item.plant_height).toFixed(1) : '-'}</Text>
-                                            <Text style={{ width: 65, textAlign: 'center', fontSize: 11, color: '#15803d', fontWeight: '700' }}>{item.canopy_width != null ? Number(item.canopy_width).toFixed(1) : '-'}</Text>
-                                            <Text style={{ width: 65, textAlign: 'center', fontSize: 11, color: '#16a34a', fontWeight: '700' }}>{item.leaf_width != null ? Number(item.leaf_width).toFixed(1) : '-'}</Text>
-                                            <Text style={{ width: 65, textAlign: 'center', fontSize: 11, color: '#22c55e', fontWeight: '700' }}>{item.leaf_count != null ? item.leaf_count : '-'}</Text>
-                                            <Text style={{ width: 65, textAlign: 'center', fontSize: 11, color: '#d97706', fontWeight: '700' }}>{item.fresh_weight_with_root != null ? Number(item.fresh_weight_with_root).toFixed(1) : '-'}</Text>
+                                            <Text style={styles.tableCell}>{item.plant_height != null ? Number(item.plant_height).toFixed(1) : '-'}</Text>
+                                            <Text style={styles.tableCell}>{item.canopy_width != null ? Number(item.canopy_width).toFixed(1) : '-'}</Text>
+                                            <Text style={styles.tableCell}>{item.leaf_width != null ? Number(item.leaf_width).toFixed(1) : '-'}</Text>
+                                            <Text style={styles.tableCell}>{item.leaf_count != null ? item.leaf_count : '-'}</Text>
+                                            <Text style={styles.tableCell}>{item.fresh_weight_with_root != null ? Number(item.fresh_weight_with_root).toFixed(1) : '-'}</Text>
                                         </View>
                                     ))}
                                 </View>
@@ -531,9 +574,7 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
                     )}
 
                     {/* ---- Timeline ---- */}
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#6b7280', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                        ประวัติบันทึก
-                    </Text>
+                    <Text style={styles.sectionTitle}>ประวัติบันทึก</Text>
                     {selectedPlant.analyses?.map((item, index) => (
                         <View key={item.id.toString()} style={styles.timelineItem}>
                             <View style={styles.timelineLeft}>
@@ -543,42 +584,75 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
                             <View style={styles.timelineContent}>
                                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <Text style={styles.timelineDate}>
-                                        <Ionicons name="time-outline" size={12} color={theme.colors.textSecondary} />  {new Date(item.timestamp).toLocaleString('th-TH')}
+                                        <Ionicons name="time-outline" size={12} color={theme.colors.textSecondary} />  {formatRelative(item.timestamp)}
                                     </Text>
                                     <TouchableOpacity onPress={() => handleDeleteEntry(item.id)} style={{ padding: 4 }}>
                                         <Ionicons name="trash-outline" size={14} color="#E53935" />
                                     </TouchableOpacity>
                                 </View>
                                 {/* Metric chips */}
-                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
+                                <View style={styles.chipRow}>
                                     {item.plant_height != null && (
-                                        <View style={{ backgroundColor: '#f0fdf4', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                                            <Text style={{ fontSize: 10, color: '#166534', fontWeight: '700' }}>สูง {Number(item.plant_height).toFixed(1)} ซม.</Text>
+                                        <View style={styles.chip}>
+                                            <Text style={styles.chipText}>สูง {Number(item.plant_height).toFixed(1)} ซม.</Text>
                                         </View>
                                     )}
                                     {item.canopy_width != null && (
-                                        <View style={{ backgroundColor: '#f0fdf4', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                                            <Text style={{ fontSize: 10, color: '#166534', fontWeight: '700' }}>พุ่ม {Number(item.canopy_width).toFixed(1)} ซม.</Text>
+                                        <View style={styles.chip}>
+                                            <Text style={styles.chipText}>พุ่ม {Number(item.canopy_width).toFixed(1)} ซม.</Text>
                                         </View>
                                     )}
                                     {item.leaf_count != null && (
-                                        <View style={{ backgroundColor: '#f0fdf4', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                                            <Text style={{ fontSize: 10, color: '#166534', fontWeight: '700' }}>{item.leaf_count} ใบ</Text>
+                                        <View style={styles.chip}>
+                                            <Text style={styles.chipText}>{item.leaf_count} ใบ</Text>
                                         </View>
                                     )}
                                     {item.fresh_weight_with_root != null && (
-                                        <View style={{ backgroundColor: '#fefce8', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                                            <Text style={{ fontSize: 10, color: '#92400e', fontWeight: '700' }}>{Number(item.fresh_weight_with_root).toFixed(1)} ก.</Text>
+                                        <View style={styles.chipWarm}>
+                                            <Text style={styles.chipWarmText}>{Number(item.fresh_weight_with_root).toFixed(1)} กรัม</Text>
                                         </View>
                                     )}
                                 </View>
-                                {item.image_path && (
-                                    <Image
-                                        source={{ uri: `${API_BASE_URL}/storage/${item.image_path}` }}
-                                        style={styles.timelineImage}
-                                        resizeMode="cover"
-                                    />
-                                )}
+                                {(() => {
+                                    // การสแกนหนึ่งครั้งถ่ายได้ถึง 4 จุด เดิมโชว์แค่ image_path ใบเดียว
+                                    const spots = (item.camera_analysis_images ?? [])
+                                        .slice()
+                                        .sort((a, b) => a.sort_order - b.sort_order)
+                                        .map(image => ({ spot: image.spot, uri: `${API_BASE_URL}/storage/${image.image_path}` }));
+
+                                    // ข้อมูลเก่าที่บันทึกก่อนมีตารางรูป ยังมี image_path ใบเดียวอยู่
+                                    if (spots.length === 0 && item.image_path) {
+                                        spots.push({ spot: 1, uri: `${API_BASE_URL}/storage/${item.image_path}` });
+                                    }
+                                    if (spots.length === 0) return null;
+
+                                    if (spots.length === 1) {
+                                        return (
+                                            <Image
+                                                source={{ uri: spots[0].uri }}
+                                                style={styles.timelineImage}
+                                                resizeMode="cover"
+                                            />
+                                        );
+                                    }
+
+                                    return (
+                                        <ScrollView
+                                            horizontal
+                                            showsHorizontalScrollIndicator={false}
+                                            contentContainerStyle={styles.timelineSpotRow}
+                                        >
+                                            {spots.map(spotItem => (
+                                                <View key={spotItem.spot} style={styles.timelineSpot}>
+                                                    <Image source={{ uri: spotItem.uri }} style={styles.timelineSpotImg} resizeMode="cover" />
+                                                    <View style={styles.timelineSpotTag}>
+                                                        <Text style={styles.timelineSpotTagText}>จุดที่ {spotItem.spot}</Text>
+                                                    </View>
+                                                </View>
+                                            ))}
+                                        </ScrollView>
+                                    );
+                                })()}
                                 {item.diagnosis_summary && (
                                     <View style={styles.aiBox}>
                                         <Text style={styles.aiBoxTitle}>
@@ -594,131 +668,28 @@ const GrowthScreen: React.FC = ({ navigation }: any) => {
             )}
 
             {/* Modal บันทึกการเจริญเติบโต */}
-            <Modal visible={showAddEntry} transparent animationType="slide">
-                <View style={styles.modalOverlay}>
-                    <View style={[styles.modalBox, { maxHeight: '92%', paddingBottom: 8 }]}>
-                        <ScrollView showsVerticalScrollIndicator={false}>
-
-                            {/* Header */}
-                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                                <Text style={styles.modalTitle}>บันทึกการเติบโต</Text>
-                                <TouchableOpacity onPress={() => { setShowAddEntry(false); setEntryImage(null); setAnalysisResult(null); }}>
-                                    <Ionicons name="close-circle" size={24} color="#9ca3af" />
-                                </TouchableOpacity>
-                            </View>
-
-                            {/* Step 1: Image picker */}
-                            {!entryImage ? (
-                                <View style={styles.imagePickerRow}>
-                                    <TouchableOpacity style={styles.imgPickBtn} onPress={takePhoto}>
-                                        <Ionicons name="camera-outline" size={28} color={theme.colors.primary} />
-                                        <Text style={styles.imgPickText}>ถ่ายรูป</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity style={styles.imgPickBtn} onPress={pickImage}>
-                                        <Ionicons name="image-outline" size={28} color={theme.colors.primary} />
-                                        <Text style={styles.imgPickText}>อัพโหลด</Text>
-                                    </TouchableOpacity>
-                                </View>
-                            ) : (
-                                <View>
-                                    {/* Preview image */}
-                                    <Image source={{ uri: entryImage.uri }} style={[styles.previewImage, { borderRadius: 14 }]} resizeMode="cover" />
-                                    <TouchableOpacity style={styles.changeImgBtn}
-                                        onPress={() => { setEntryImage(null); setAnalysisResult(null); }}>
-                                        <Text style={{ color: theme.colors.primary, fontSize: 13 }}>เปลี่ยนรูป</Text>
-                                    </TouchableOpacity>
-
-                                    {/* Step 2: Analyzing spinner */}
-                                    {isAnalyzing && (
-                                        <View style={{ alignItems: 'center', paddingVertical: 24 }}>
-                                            <ActivityIndicator size="large" color={theme.colors.primary} />
-                                            <Text style={{ color: theme.colors.primary, fontWeight: '700', marginTop: 10, fontSize: 14 }}>
-                                                AI กำลังวิเคราะห์ภาพ...
-                                            </Text>
-                                        </View>
-                                    )}
-
-                                    {/* Step 3: Analysis result with bar charts */}
-                                    {!isAnalyzing && analysisResult && (() => {
-                                        const metrics = [
-                                            { label: 'ความสูง', val: analysisResult.plant_height, unit: 'ซม.', max: 60, color: '#166534' },
-                                            { label: 'วงพุ่ม',  val: analysisResult.canopy_width, unit: 'ซม.', max: 40, color: '#15803d' },
-                                            { label: 'กว้างใบ', val: analysisResult.leaf_width,   unit: 'ซม.', max: 20, color: '#16a34a' },
-                                            { label: 'จำนวนใบ', val: analysisResult.leaf_count,   unit: 'ใบ',  max: 40, color: '#22c55e' },
-                                            { label: 'น้ำหนัก',  val: analysisResult.fresh_weight_with_root, unit: 'ก.', max: 200, color: '#d97706' },
-                                        ];
-                                        const statusColor = analysisResult.health_status === 'Healthy' ? '#16a34a'
-                                            : analysisResult.health_status === 'Warning' ? '#d97706' : '#dc2626';
-                                        return (
-                                            <View style={{ marginTop: 4 }}>
-                                                {/* Health badge */}
-                                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                                                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#1f2937' }}>ผลวิเคราะห์ AI</Text>
-                                                    <View style={{ backgroundColor: statusColor + '20', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4, borderWidth: 1, borderColor: statusColor }}>
-                                                        <Text style={{ fontSize: 11, fontWeight: '800', color: statusColor }}>
-                                                            {analysisResult.health_status === 'Healthy' ? 'สุขภาพดี'
-                                                            : analysisResult.health_status === 'Warning' ? 'เอาใจใส่' : 'ไม่สามารถ'}
-                                                            {'  '}{analysisResult.confidence}%
-                                                        </Text>
-                                                    </View>
-                                                </View>
-
-                                                {/* Bar Charts */}
-                                                {metrics.map((m, i) => (
-                                                    <View key={i} style={{ marginBottom: 10 }}>
-                                                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                                                            <Text style={{ fontSize: 11, color: '#374151', fontWeight: '700' }}>{m.label}</Text>
-                                                            <Text style={{ fontSize: 11, color: m.color, fontWeight: '800' }}>
-                                                                {m.val != null ? Number(m.val).toFixed(m.label === 'จำนวนใบ' ? 0 : 1) + ' ' + m.unit : '—'}
-                                                            </Text>
-                                                        </View>
-                                                        <View style={{ height: 8, backgroundColor: '#f3f4f6', borderRadius: 8, overflow: 'hidden' }}>
-                                                            <View style={{
-                                                                height: 8,
-                                                                width: m.val != null ? `${Math.min(100, (Number(m.val) / m.max) * 100)}%` : '0%',
-                                                                backgroundColor: m.color,
-                                                                borderRadius: 8,
-                                                            }} />
-                                                        </View>
-                                                    </View>
-                                                ))}
-
-                                                {/* AI Summary */}
-                                                <View style={{ backgroundColor: '#f0fdf4', borderRadius: 12, padding: 12, marginTop: 8, borderWidth: 1, borderColor: '#bbf7d0' }}>
-                                                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#166534', marginBottom: 4 }}>คำวิเคราะห์</Text>
-                                                    <Text style={{ fontSize: 12, color: '#374151', lineHeight: 18 }}>{analysisResult.summary}</Text>
-                                                </View>
-                                            </View>
-                                        );
-                                    })()}
-                                </View>
-                            )}
-
-                            {/* Actions */}
-                            <View style={[styles.modalActions, { marginTop: 16 }]}>
-                                <TouchableOpacity style={styles.modalCancel}
-                                    onPress={() => { setShowAddEntry(false); setEntryImage(null); setAnalysisResult(null); setEntryNote(''); }}>
-                                    <Text style={{ color: theme.colors.textSecondary, fontWeight: '600' }}>ยกเลิก</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={[styles.modalConfirm,
-                                        (!entryImage || isAnalyzing || !analysisResult) && { opacity: 0.35 }]}
-                                    onPress={addEntry}
-                                    disabled={!entryImage || isAnalyzing || !analysisResult}>
-                                    {isAnalyzing ? (
-                                        <ActivityIndicator size="small" color={theme.colors.white} />
-                                    ) : (
-                                        <Text style={{ color: theme.colors.white, fontWeight: 'bold' }}>
-                                            {analysisResult ? 'บันทึกข้อมูล' : 'AI กำลังวิเคราะห์...'}
-                                        </Text>
-                                    )}
-                                </TouchableOpacity>
-                            </View>
-
-                        </ScrollView>
+            {/* เลือกแหล่งรูปแล้วส่งต่อไปหน้าสแกน ชุดเดียวกับหน้าวิเคราะห์โรค */}
+            <Modal visible={sourcePickerOpen} transparent animationType="fade" onRequestClose={() => setSourcePickerOpen(false)}>
+                <TouchableOpacity style={styles.sourceOverlay} activeOpacity={1} onPress={() => setSourcePickerOpen(false)}>
+                    <View style={styles.sourceSheet}>
+                        <Text style={styles.sourceTitle}>บันทึกการเติบโตครั้งใหม่</Text>
+                        <Text style={styles.sourceSubtitle}>
+                            เลือกรูปแล้วระบบจะพาไปหน้าวิเคราะห์ ผลจะถูกบันทึกเข้าแปลงนี้ให้อัตโนมัติ
+                        </Text>
+                        <View style={styles.sourceGrid}>
+                            <TouchableOpacity style={styles.sourceItem} onPress={takePhoto}>
+                                <Ionicons name="camera" size={32} color={theme.colors.primary} />
+                                <Text style={styles.sourceLabel}>กล้องถ่ายรูป</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity style={styles.sourceItem} onPress={pickImage}>
+                                <Ionicons name="images" size={32} color="#64748B" />
+                                <Text style={styles.sourceLabel}>อัลบั้มรูป</Text>
+                            </TouchableOpacity>
+                        </View>
                     </View>
-                </View>
+                </TouchableOpacity>
             </Modal>
+
         </View>
     );
 };

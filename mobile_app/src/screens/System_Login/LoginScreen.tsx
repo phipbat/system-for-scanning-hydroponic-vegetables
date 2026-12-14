@@ -1,11 +1,12 @@
 // ไฟล์สำหรับหน้า LoginScreen (หน้าจอเข้าสู่ระบบของแอปพลิเคชัน)
 import React, { useState } from 'react';
 import {
-    View, TouchableOpacity, SafeAreaView, Image,
+    View, TouchableOpacity, Image,
     ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
+import AppButton from '../../components/AppButton';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiLogin } from '../../services/api';
@@ -113,21 +114,13 @@ const LoginScreen: React.FC = ({ navigation }: any) => {
                         </TouchableOpacity>
 
                         {/* ปุ่ม Login */}
-                        <TouchableOpacity
-                            style={[styles.loginButton, (!email || !password || loading) && { opacity: 0.6 }]}
-                            activeOpacity={0.8}
+                        <AppButton
+                            title="เข้าสู่ระบบ"
+                            iconRight="arrow-forward"
                             onPress={handleLogin}
-                            disabled={!email || !password || loading}
-                        >
-                            {loading ? (
-                                <ActivityIndicator color="#fff" />
-                            ) : (
-                                <>
-                                    <Text style={styles.loginButtonText}>เข้าสู่ระบบ</Text>
-                                    <Ionicons name="arrow-forward" size={22} color="#fff" style={{ marginLeft: 10 }} />
-                                </>
-                            )}
-                        </TouchableOpacity>
+                            loading={loading}
+                            disabled={!email || !password}
+                        />
 
                         {/* ลงทะเบียน */}
                         <View style={styles.registerContainer}>

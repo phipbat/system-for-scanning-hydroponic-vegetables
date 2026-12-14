@@ -13,7 +13,7 @@ const Overlay: React.FC<OverlayProps> = ({ style, children }) => {
 
 const styles = StyleSheet.create({
     overlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: theme.colors.overlay,
         justifyContent: 'center',
         alignItems: 'center',

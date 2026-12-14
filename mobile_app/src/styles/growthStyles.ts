@@ -1,27 +1,21 @@
 import { StyleSheet } from 'react-native';
 import { theme } from './theme';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 
-export const styles = StyleSheet.create({
+export const growthStyles = StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     addBtnDark: {
-        backgroundColor: theme.colors.white,
-        width: scale(40),
-        height: scale(40),
-        borderRadius: scale(20),
+        width: scale(31),
+        height: scale(31),
+        borderRadius: scale(16),
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-        elevation: 2,
     },
 
     // ── Empty State ──
     emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: scale(10) },
-    emptyText: { fontSize: moderateScale(18), color: '#999', fontWeight: '600' },
-    emptySubtext: { fontSize: moderateScale(14), color: '#bbb' },
+    emptyText: { fontSize: fontScale(15.5), color: '#999', fontWeight: '600' },
+    emptySubtext: { fontSize: fontScale(14), color: '#bbb' },
 
     // ── Plant List ──
     plantCard: {
@@ -38,8 +32,8 @@ export const styles = StyleSheet.create({
         shadowRadius: 4,
     },
     plantIcon: {
-        width: scale(52),
-        height: scale(52),
+        width: scale(41),
+        height: scale(41),
         borderRadius: scale(14),
         backgroundColor: theme.colors.primaryLight,
         justifyContent: 'center',
@@ -47,11 +41,199 @@ export const styles = StyleSheet.create({
         marginRight: scale(12),
         overflow: 'hidden',
     },
-    plantThumb: { width: scale(52), height: scale(52) },
-    plantName: { fontSize: moderateScale(17), fontWeight: 'bold', color: '#1a1a2e', marginBottom: verticalScale(3) },
-    plantMeta: { fontSize: moderateScale(12), color: '#999' },
+    plantThumb: { width: scale(41), height: scale(41) },
+    plantName: { fontSize: fontScale(14.5), fontWeight: 'bold', color: '#1a1a2e', marginBottom: verticalScale(3) },
+    plantMeta: { fontSize: fontScale(12), color: '#999' },
 
     // ── Timeline ──
+    /* ── การ์ดค่าวัดและตาราง ใช้ชุดเดียวกับหน้าวิเคราะห์และหน้ารายละเอียดประวัติ ── */
+    measureContainer: {
+        backgroundColor: '#fff',
+        borderRadius: scale(16),
+        padding: scale(14),
+        marginBottom: verticalScale(12),
+        elevation: 2,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+        borderWidth: 1,
+        borderColor: '#F1F5F9',
+    },
+    measureHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: verticalScale(16),
+    },
+    measureTitle: {
+        fontSize: fontScale(14),
+        fontWeight: 'bold',
+        color: '#1A1A2E',
+    },
+
+    chartLabel: {
+        fontSize: fontScale(11),
+        fontWeight: '700',
+        color: '#475569',
+        marginBottom: verticalScale(6),
+        marginLeft: scale(4),
+    },
+
+    tableHeadRow: {
+        flexDirection: 'row',
+        backgroundColor: '#F8FAFC',
+        paddingVertical: verticalScale(9),
+        borderRadius: scale(8),
+        marginBottom: verticalScale(4),
+    },
+    tableHeadCell: {
+        width: scale(62),
+        textAlign: 'center',
+        fontSize: fontScale(10),
+        fontWeight: 'bold',
+        color: '#475569',
+    },
+    tableHeadCellDate: {
+        width: scale(104),
+        textAlign: 'center',
+        fontSize: fontScale(10),
+        fontWeight: 'bold',
+        color: '#475569',
+    },
+    tableRow: {
+        flexDirection: 'row',
+        paddingVertical: verticalScale(9),
+        borderBottomWidth: 1,
+        borderBottomColor: '#F1F5F9',
+    },
+    tableRowAlt: {
+        backgroundColor: '#FCFDFE',
+    },
+    tableCell: {
+        width: scale(62),
+        textAlign: 'center',
+        fontSize: fontScale(10.5),
+        color: '#1A1A2E',
+        fontWeight: '700',
+    },
+    tableCellDate: {
+        width: scale(104),
+        textAlign: 'center',
+        fontSize: fontScale(9.5),
+        color: '#64748B',
+        fontWeight: '600',
+    },
+
+    /* ── รูปหลายจุดในไทม์ไลน์ ── */
+    timelineSpotRow: {
+        gap: scale(6),
+        paddingVertical: verticalScale(4),
+        marginBottom: verticalScale(8),
+    },
+    timelineSpot: {
+        position: 'relative',
+    },
+    timelineSpotImg: {
+        width: scale(96),
+        height: scale(96),
+        borderRadius: scale(12),
+        backgroundColor: '#E2E8F0',
+    },
+    timelineSpotTag: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        paddingVertical: verticalScale(2),
+        backgroundColor: 'rgba(15, 23, 42, 0.62)',
+        borderBottomLeftRadius: scale(12),
+        borderBottomRightRadius: scale(12),
+        alignItems: 'center',
+    },
+    timelineSpotTagText: {
+        fontSize: fontScale(8.5),
+        fontWeight: 'bold',
+        color: '#ffffff',
+    },
+
+    /* -- เมนูเลือกแหล่งรูป ชุดเดียวกับหน้าวิเคราะห์โรค -- */
+    sourceOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(15, 23, 42, 0.4)',
+        justifyContent: 'flex-end',
+    },
+    sourceSheet: {
+        backgroundColor: '#fff',
+        borderTopLeftRadius: scale(32),
+        borderTopRightRadius: scale(32),
+        padding: scale(19),
+        paddingBottom: verticalScale(31),
+    },
+    sourceTitle: {
+        fontSize: fontScale(15.5),
+        fontWeight: 'bold',
+        color: '#1E293B',
+        textAlign: 'center',
+    },
+    sourceSubtitle: {
+        fontSize: fontScale(11),
+        color: '#94A3B8',
+        textAlign: 'center',
+        marginTop: verticalScale(6),
+        marginBottom: verticalScale(22),
+        lineHeight: verticalScale(16),
+    },
+    sourceGrid: {
+        flexDirection: 'row',
+        justifyContent: 'space-around',
+    },
+    sourceItem: {
+        alignItems: 'center',
+        gap: verticalScale(8),
+        paddingHorizontal: scale(20),
+    },
+    sourceLabel: {
+        fontSize: fontScale(12),
+        color: '#475569',
+        fontWeight: '600',
+    },
+
+    chipRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: scale(4),
+        marginBottom: verticalScale(6),
+    },
+    chip: {
+        backgroundColor: '#F1F5F9',
+        borderRadius: scale(8),
+        paddingHorizontal: scale(8),
+        paddingVertical: verticalScale(3),
+    },
+    chipText: {
+        fontSize: fontScale(10),
+        color: '#475569',
+        fontWeight: '700',
+    },
+    chipWarm: {
+        backgroundColor: '#FFF7ED',
+        borderRadius: scale(8),
+        paddingHorizontal: scale(8),
+        paddingVertical: verticalScale(3),
+    },
+    chipWarmText: {
+        fontSize: fontScale(10),
+        color: '#92400E',
+        fontWeight: '700',
+    },
+
+    sectionTitle: {
+        fontSize: fontScale(14),
+        fontWeight: 'bold',
+        color: '#1A1A2E',
+        marginBottom: verticalScale(12),
+    },
+
     timelineItem: { flexDirection: 'row', marginBottom: verticalScale(5) },
     timelineLeft: { width: scale(28), alignItems: 'center' },
     timelineDot: {
@@ -80,7 +262,7 @@ export const styles = StyleSheet.create({
         shadowOpacity: 0.04,
         shadowRadius: 3,
     },
-    timelineDate: { fontSize: moderateScale(12), color: '#888', marginBottom: verticalScale(8) },
+    timelineDate: { fontSize: fontScale(12), color: '#888', marginBottom: verticalScale(8) },
     timelineImage: {
         width: '100%',
         height: verticalScale(180),
@@ -88,15 +270,15 @@ export const styles = StyleSheet.create({
         backgroundColor: theme.colors.border,
         marginBottom: verticalScale(8),
     },
-    timelineNote: { fontSize: moderateScale(14), color: '#444', lineHeight: verticalScale(20), marginBottom: verticalScale(6) },
+    timelineNote: { fontSize: fontScale(14), color: '#444', lineHeight: verticalScale(20), marginBottom: verticalScale(6) },
     aiBox: {
         backgroundColor: theme.colors.primaryLight,
         padding: scale(10),
         borderRadius: scale(8),
         marginTop: verticalScale(4),
     },
-    aiBoxTitle: { fontSize: moderateScale(13), fontWeight: 'bold', color: theme.colors.primary, marginBottom: verticalScale(4) },
-    aiBoxText: { fontSize: moderateScale(13), color: '#555', lineHeight: verticalScale(19) },
+    aiBoxTitle: { fontSize: fontScale(13), fontWeight: 'bold', color: theme.colors.primary, marginBottom: verticalScale(4) },
+    aiBoxText: { fontSize: fontScale(13), color: '#555', lineHeight: verticalScale(19) },
 
     // ── Modals ──
     modalOverlay: {
@@ -104,21 +286,21 @@ export const styles = StyleSheet.create({
         backgroundColor: 'rgba(0,0,0,0.5)',
         justifyContent: 'center',
         alignItems: 'center',
-        padding: scale(20),
+        padding: scale(16),
     },
     modalBox: {
         backgroundColor: theme.colors.white,
         borderRadius: scale(16),
-        padding: scale(20),
+        padding: scale(16),
         width: '100%',
     },
-    modalTitle: { fontSize: moderateScale(20), fontWeight: 'bold', color: '#1a1a2e', marginBottom: verticalScale(15) },
+    modalTitle: { fontSize: fontScale(17), fontWeight: 'bold', color: '#1a1a2e', marginBottom: verticalScale(15) },
     modalInput: {
         borderWidth: 1,
         borderColor: '#ddd',
         borderRadius: scale(10),
         padding: scale(12),
-        fontSize: moderateScale(16),
+        fontSize: fontScale(13.5),
         marginBottom: verticalScale(15),
     },
     modalActions: { flexDirection: 'row', gap: scale(10) },
@@ -134,7 +316,7 @@ export const styles = StyleSheet.create({
         flex: 1,
         padding: scale(13),
         borderRadius: scale(10),
-        backgroundColor: theme.colors.primary,
+        backgroundColor: '#E8F5E9',
         alignItems: 'center',
     },
 
@@ -142,7 +324,7 @@ export const styles = StyleSheet.create({
     imagePickerRow: { flexDirection: 'row', gap: scale(12), marginBottom: verticalScale(15) },
     imgPickBtn: {
         flex: 1,
-        padding: scale(20),
+        padding: scale(16),
         borderRadius: scale(12),
         borderWidth: 2,
         borderColor: '#eee',
@@ -150,7 +332,7 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
         gap: scale(6),
     },
-    imgPickText: { fontSize: moderateScale(14), color: '#666' },
+    imgPickText: { fontSize: fontScale(14), color: '#666' },
     previewImage: {
         width: '100%',
         height: verticalScale(200),
@@ -167,7 +349,7 @@ export const styles = StyleSheet.create({
         borderColor: '#ddd',
         borderRadius: scale(10),
         padding: scale(12),
-        fontSize: moderateScale(15),
+        fontSize: fontScale(15),
         minHeight: verticalScale(60),
         textAlignVertical: 'top',
         marginBottom: verticalScale(15),
@@ -178,7 +360,7 @@ export const styles = StyleSheet.create({
         marginBottom: verticalScale(15),
     },
     plotCard: {
-        width: scale(140),
+        width: scale(109),
         height: verticalScale(100),
         backgroundColor: theme.colors.white,
         borderRadius: scale(12),
@@ -198,16 +380,16 @@ export const styles = StyleSheet.create({
         backgroundColor: theme.colors.primaryLight,
     },
     plotCardTitle: {
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         fontWeight: 'bold',
         color: '#1a1a2e',
     },
     plotCardMeta: {
-        fontSize: moderateScale(11),
+        fontSize: fontScale(11),
         color: '#777',
     },
     addPlotCard: {
-        width: scale(100),
+        width: scale(78),
         height: verticalScale(100),
         backgroundColor: 'rgba(46, 125, 50, 0.05)',
         borderRadius: scale(12),
@@ -216,5 +398,66 @@ export const styles = StyleSheet.create({
         borderColor: theme.colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
+    },
+
+    /* ── เลือกกล้องประจำแปลง ── */
+    pickerLabel: {
+        fontSize: fontScale(11.5),
+        fontWeight: '700',
+        color: '#64748B',
+        marginTop: verticalScale(12),
+        marginBottom: verticalScale(7),
+    },
+    pickerEmpty: {
+        fontSize: fontScale(10.5),
+        color: '#94A3B8',
+        paddingVertical: verticalScale(8),
+    },
+    pickerRow: {
+        gap: scale(7),
+        paddingBottom: verticalScale(2),
+    },
+    pickerChip: {
+        maxWidth: scale(150),
+        paddingHorizontal: scale(12),
+        paddingVertical: verticalScale(8),
+        borderRadius: scale(11),
+        backgroundColor: '#F1F5F9',
+    },
+    pickerChipActive: {
+        backgroundColor: '#E8F5E9',
+    },
+    pickerChipText: {
+        fontSize: fontScale(11.5),
+        fontWeight: '700',
+        color: '#64748B',
+    },
+    pickerChipTextActive: {
+        color: '#1B5E20',
+    },
+
+    /* ── กล้องประจำแปลง ── */
+    plantCameraShot: {
+        width: '100%',
+        aspectRatio: 16 / 9,
+        borderRadius: scale(12),
+        backgroundColor: '#E2E8F0',
+    },
+    plantCameraRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(7),
+        marginTop: verticalScale(9),
+    },
+    plantCameraDot: {
+        width: scale(7),
+        height: scale(7),
+        borderRadius: scale(4),
+    },
+    plantCameraName: {
+        flex: 1,
+        fontSize: fontScale(11.5),
+        fontWeight: '700',
+        color: '#334155',
     },
 });

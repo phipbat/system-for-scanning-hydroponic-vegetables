@@ -3,15 +3,9 @@
     "name": "PlantoEye",
     "slug": "plantoeye",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/AppIcons/playstore.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": false,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true
     },
@@ -20,11 +14,22 @@
         "foregroundImage": "./assets/images/AppIcons/playstore.png",
         "backgroundColor": "#F5F7FA"
       },
-      "edgeToEdgeEnabled": true,
       "package": "com.anonymous.plantoeye"
     },
     "web": {
       "favicon": "./assets/images/AppIcons/playstore.png"
-    }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ]
+    ]
   }
 }

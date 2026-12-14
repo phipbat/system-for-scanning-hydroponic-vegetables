@@ -1,17 +1,19 @@
 // ไฟล์สำหรับหน้า SecurityScreen (หน้าจอกำหนดค่าความปลอดภัยและการเปลี่ยนรหัสผ่าน)
 import React, { useState, useEffect } from 'react';
 import {
-    View, StyleSheet, ScrollView, TouchableOpacity,
+    View, ScrollView, TouchableOpacity,
     ActivityIndicator, Alert, StatusBar,
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
+import AppButton from '../../components/AppButton';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
-import { scale, verticalScale, moderateScale } from '../../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
 import { getUser, apiChangePassword, AuthUser } from '../../services/api';
 import ActionBar from '../../components/ActionBar';
+import { securityStyles as styles } from '../../styles/securityStyles';
 
 const SecurityScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -60,8 +62,8 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
             setSaving(true);
             await apiChangePassword({
                 current_password: currentPassword,
-                password: newPassword,
-                password_confirmation: confirmPassword,
+                new_password: newPassword,
+                new_password_confirmation: confirmPassword,
             });
             Alert.alert('สำเร็จ', 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
             setCurrentPassword('');
@@ -152,20 +154,13 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
                         </View>
                     </View>
 
-                    <TouchableOpacity
-                        style={styles.saveBtn}
+                    <AppButton
+                        title="อัปเดตรหัสผ่าน"
+                        icon="shield-outline"
                         onPress={handleChangePassword}
-                        disabled={saving}
-                    >
-                        {saving ? (
-                            <ActivityIndicator color="#fff" />
-                        ) : (
-                            <>
-                                <Ionicons name="shield-outline" size={22} color="#fff" style={{ marginRight: 8 }} />
-                                <Text style={styles.saveBtnText}>อัปเดตรหัสผ่าน</Text>
-                            </>
-                        )}
-                    </TouchableOpacity>
+                        loading={saving}
+                        style={{ marginTop: 10 }}
+                    />
                 </View>
 
                 {/* Account Security Info Card */}
@@ -182,114 +177,5 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
         </View>
     );
 };
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#ffffff',
-    },
-    loadingContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        backgroundColor: '#ffffff',
-    },
-    scroll: {
-        flex: 1,
-    },
-    content: {
-        paddingHorizontal: scale(20),
-        paddingTop: verticalScale(20),
-    },
-    form: {
-        marginTop: verticalScale(10),
-    },
-    sectionTitle: {
-        fontSize: moderateScale(20),
-        fontWeight: '800',
-        color: '#1a1a2e',
-        marginBottom: verticalScale(6),
-    },
-    sectionDesc: {
-        fontSize: moderateScale(13),
-        color: '#6c757d',
-        marginBottom: verticalScale(25),
-        lineHeight: 18,
-    },
-    inputGroup: {
-        marginBottom: verticalScale(20),
-    },
-    label: {
-        fontSize: moderateScale(14),
-        fontWeight: '700',
-        color: '#1a1a2e',
-        marginBottom: verticalScale(8),
-        marginLeft: scale(4),
-    },
-    inputWrapper: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#ffffff',
-        borderRadius: scale(16),
-        borderWidth: 1,
-        borderColor: '#E0E0E0',
-        paddingHorizontal: scale(15),
-        height: verticalScale(56),
-    },
-    inputIcon: {
-        marginRight: scale(10),
-    },
-    input: {
-        flex: 1,
-        fontSize: moderateScale(16),
-        color: '#1a1a2e',
-        height: '100%',
-    },
-    saveBtn: {
-        height: verticalScale(56),
-        backgroundColor: '#2E7D32',
-        borderRadius: scale(16),
-        justifyContent: 'center',
-        alignItems: 'center',
-        flexDirection: 'row',
-        marginTop: verticalScale(10),
-        shadowColor: '#2E7D32',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 8,
-        elevation: 6,
-    },
-    saveBtnText: {
-        color: '#ffffff',
-        fontSize: moderateScale(16),
-        fontWeight: 'bold',
-    },
-    infoCard: {
-        flexDirection: 'row',
-        backgroundColor: '#FFF9C4',
-        borderRadius: scale(16),
-        padding: scale(16),
-        marginTop: verticalScale(30),
-        alignItems: 'flex-start',
-    },
-    infoIconBox: {
-        marginRight: scale(12),
-        marginTop: 2,
-    },
-    infoContent: {
-        flex: 1,
-    },
-    infoTitle: {
-        fontSize: moderateScale(14),
-        fontWeight: 'bold',
-        color: '#827717',
-        marginBottom: 4,
-    },
-    infoText: {
-        fontSize: moderateScale(12),
-        color: '#9E9D24',
-        lineHeight: 16,
-    },
-});
 
 export default SecurityScreen;

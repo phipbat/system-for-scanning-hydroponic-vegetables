@@ -3,18 +3,22 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
     View, TouchableOpacity,
     FlatList, KeyboardAvoidingView, Platform,
-    ActivityIndicator, Keyboard, StatusBar, Image, Alert, TextStyle
+    ActivityIndicator, Keyboard, StatusBar, Image, Alert, TextStyle, Pressable, Animated
 } from 'react-native';
 import TextInput from '../components/CustomTextInput';
 import Text from '../components/CustomText';
+import TypingDots from '../components/TypingDots';
+import EmptyState from '../components/EmptyState';
+import AppButton from '../components/AppButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import ActionBar from '../components/ActionBar';
-import { styles as chatStyles } from '../styles/chatStyles';
-import { GEMINI_API_URL } from '../services/geminiConfig';
-import { fetchRemoteChatSessions, syncRemoteChatSession, deleteRemoteChatSession } from '../services/api';
+import { chatStyles } from '../styles/chatStyles';
+import { formatRelative, formatCompact } from '../utils/format';
+import { GEMINI_API_URL, extractGeminiText } from '../services/geminiConfig';
+import { fetchRemoteChatSessions, syncRemoteChatSession, deleteRemoteChatSession, API_BASE_URL } from '../services/api';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
 import { theme } from '../styles/theme';
@@ -31,6 +35,8 @@ interface Message {
 
 interface ChatSession {
     id: string;
+    /** แปลงที่บทสนทนานี้เกิดจากผลสแกน ถ้าไม่ได้มาจากการสแกนจะเป็น null */
+    plantId?: number | null;
     title: string;
     lastMessage: string;
     timestamp: number;
@@ -38,6 +44,14 @@ interface ChatSession {
 }
 
 const SESSIONS_KEY = '@plantoeye_v2_chat_sessions';
+
+// คำสั่งประจำตัวของบอท เดิมฝั่งแอปไม่ได้ส่งอะไรแบบนี้ไปเลย
+// AI จึงตอบสั้นๆ และหลุดเป็นภาษาอังกฤษบ่อย (ฝั่งเซิร์ฟเวอร์มีอยู่แล้ว)
+const SYSTEM_PROMPT =
+    'You are PlantoEye AI, a helpful and expert hydroponic agriculture assistant. ' +
+    'Always answer in Thai, clearly and concisely, and finish every sentence you start.';
+const SYSTEM_ACK = 'รับทราบครับ ฉันพร้อมให้คำปรึกษาด้านการเกษตรและฟาร์มไฮโดรโปนิกส์แล้วครับ';
+
 
 // --- Markdown Renderer สำหรับข้อความ AI ---
 const renderInline = (text: string, baseStyle: TextStyle, key: number): React.ReactNode => {
@@ -95,6 +109,32 @@ const MarkdownText: React.FC<{ text: string }> = ({ text }) => {
     return <View>{elements}</View>;
 };
 
+/**
+ * เซิร์ฟเวอร์เก็บรูปไว้ที่คอลัมน์ image_path (เช่น "storage/chat_images/xxx.jpg")
+ * แต่ฝั่งแอปวาดรูปจาก imageUri เท่านั้น
+ * ถ้าไม่แปลงตรงนี้ พอออกจากแชทแล้วเข้าใหม่ รูปจะหายไป
+ */
+const toDisplayUri = (raw?: string | null): string | undefined => {
+    if (!raw) return undefined;
+    if (raw.startsWith('http') || raw.startsWith('data:') || raw.startsWith('file:')) return raw;
+    return `${API_BASE_URL}/${raw.replace(/^\//, '')}`;
+};
+
+const normalizeSession = (session: any): ChatSession => ({
+    ...session,
+    // เซิร์ฟเวอร์ส่งคอลัมน์ last_message มา แต่รายการในแอปอ่าน lastMessage
+    // ไม่แปลงตรงนี้บรรทัดตัวอย่างข้อความในการ์ดจะว่างเปล่า
+    lastMessage: session.lastMessage ?? session.last_message ?? '',
+    plantId: session.plantId ?? session.plant_id ?? null,
+    messages: (session?.messages ?? []).map((m: any) => ({
+        id: String(m.id),
+        text: m.text ?? '',
+        sender: m.sender,
+        timestamp: typeof m.timestamp === 'number' ? m.timestamp : Number(m.timestamp) || undefined,
+        imageUri: toDisplayUri(m.imageUri ?? m.image_path),
+    })),
+});
+
 const ChatScreen: React.FC = ({ navigation, route }: any) => {
     // --- สถานะ (States) ---
     const [viewMode, setViewMode] = useState<'list' | 'chat'>('list');
@@ -111,11 +151,16 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
     
     const insets = useSafeAreaInsets();
     const flatListRef = useRef<FlatList>(null);
+    // id ที่ผู้ใช้ลบไปแล้วในรอบนี้ ใช้กันไม่ให้ถูกซิงค์กลับ
+    const deletedIdsRef = useRef<Set<string>>(new Set());
 
     // --- จัดการพารามิเตอร์ (Params Handling) ---
     const analysisContext = route?.params?.analysisContext || null;
+    const analysis = route?.params?.analysis || null;
     const imageUri = route?.params?.imageUri || null;
     const imageBase64 = route?.params?.imageBase64 || null;
+    // แปลงที่ผลวิเคราะห์นี้สังกัด ใช้ผูกบทสนทนาให้ถูกลบไปพร้อมแปลง
+    const plantId = route?.params?.plantId ?? null;
     const displayImageUri = imageBase64 ? `data:image/jpeg;base64,${imageBase64}` : imageUri || undefined;
 
     // --- วงจรชีวิต (Lifecycle) ---
@@ -146,7 +191,9 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 if (remoteSessions && remoteSessions.length > 0) {
                     // อัปเดต Local Storage ด้วยข้อมูลจากเซิร์ฟเวอร์เพื่อให้ซิงค์กัน
                     // เรียงลำดับตามเวลาล่าสุด
-                    const sorted = remoteSessions.sort((a: any, b: any) => b.timestamp - a.timestamp);
+                    const sorted = remoteSessions
+                        .map(normalizeSession)
+                        .sort((a: any, b: any) => b.timestamp - a.timestamp);
                     setSessions(sorted);
                     await AsyncStorage.setItem(SESSIONS_KEY, JSON.stringify(sorted));
                     setIsListLoading(false);
@@ -166,23 +213,60 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
         }
     };
 
+    // คำถามแนะนำสร้างจากผลวิเคราะห์จริง ไม่ใช่คำถามสำเร็จรูป
+    const buildSuggestions = (): string[] => {
+        if (!analysis) return [];
+        const plant = analysis.plantName || 'พืชต้นนี้';
+        const problem = analysis.problem && analysis.problem !== 'Normal' ? analysis.problem : null;
+        const firstSymptom = analysis.symptoms?.[0];
+        const firstTreatment = analysis.treatments?.[0];
+
+        const out: string[] = [];
+        if (problem) {
+            out.push(`${problem} เกิดจากอะไร และป้องกันไม่ให้กลับมาอีกได้อย่างไร`);
+        } else {
+            out.push(`${plant} ตอนนี้สุขภาพดี ควรดูแลอย่างไรให้คงสภาพนี้ไว้`);
+        }
+        if (firstTreatment) {
+            out.push(`วิธี "${firstTreatment}" ต้องทำบ่อยแค่ไหน และเห็นผลภายในกี่วัน`);
+        }
+        if (firstSymptom) {
+            out.push(`อาการ "${firstSymptom}" จะลามไปต้นอื่นในแปลงไหม`);
+        }
+        out.push(`ควรปรับค่า pH และ EC ของ${plant} เท่าไหร่จึงเหมาะสม`);
+
+        return out.slice(0, 3);
+    };
+
+    const [suggestions, setSuggestions] = useState<string[]>([]);
+
     const startNewChatFromScan = () => {
         const initialMsgs: Message[] = [
             { id: 'bot_1', text: 'ผลวิเคราะห์ใหม่ถูกโหลดเข้ามาแล้วครับ!', sender: 'bot', timestamp: Date.now() },
-            { id: 'user_1', text: `ผลวิเคราะห์ล่าสุด:\n${analysisContext}`, sender: 'user', imageUri: displayImageUri, timestamp: Date.now() },
+            {
+                id: 'user_1',
+                text: `ผลวิเคราะห์ล่าสุด:\n${analysisContext}`,
+                sender: 'user',
+                imageUri: displayImageUri,
+                // ต้องส่ง base64 ไปด้วย ไม่งั้น /chats/sync ไม่บันทึกรูป (มันรับแค่ base64 หรือ url http)
+                imageBase64: imageBase64 ? `data:image/jpeg;base64,${imageBase64}` : undefined,
+                timestamp: Date.now(),
+            },
             { id: 'bot_2', text: 'ต้องการให้ผมแนะนำข้อมูลส่วนไหนเพิ่มเติมจากภาพนี้ไหมครับ?', sender: 'bot', timestamp: Date.now() }
         ];
         
         const newTempSession: ChatSession = {
             id: 'sess_' + Date.now(),
-            title: 'วิเคราะห์โรคพืช',
+            title: analysis?.plantName ? `วิเคราะห์${analysis.plantName}` : 'วิเคราะห์โรคพืช',
             lastMessage: 'ผลวินิจฉัย...',
             timestamp: Date.now(),
+            plantId,
             messages: initialMsgs
         };
 
         setActiveSession(newTempSession);
         setMessages(initialMsgs);
+        setSuggestions(buildSuggestions());
         setViewMode('chat');
     };
 
@@ -215,9 +299,23 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
     };
 
     // --- ตรรกะการเลือกรูปภาพ (Image Picker Logic) ---
+    const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+    const attachAnim = useRef(new Animated.Value(0)).current;
+
+    // ความสูงจริงของแถบพิมพ์ ใช้วางเมนูให้ลอยเหนือแถบพอดีทุกเครื่อง
+    const inputBarHeight = verticalScale(12) + scale(38) + Math.max(insets.bottom, verticalScale(12));
+
+    useEffect(() => {
+        Animated.timing(attachAnim, {
+            toValue: attachMenuOpen ? 1 : 0,
+            duration: 150,
+            useNativeDriver: true,
+        }).start();
+    }, [attachMenuOpen]);
+
     const pickImage = async () => {
         const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            mediaTypes: ['images'],
             allowsEditing: true,
             quality: 0.7,
             base64: true,
@@ -237,6 +335,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
         }
 
         const result = await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
             allowsEditing: true,
             quality: 0.7,
             base64: true,
@@ -253,26 +352,79 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
         setSelectedImageBase64(null);
     };
 
+    // ของเดิมล้างแค่ AsyncStorage พอเปิดหน้านี้ใหม่ loadSessions ก็ดึงของเซิร์ฟเวอร์กลับมาทั้งหมด
+    // ต้องลบบนเซิร์ฟเวอร์ให้สำเร็จก่อน แล้วค่อยตัดออกจากรายการในเครื่อง
+    const clearAllSessions = () => {
+        Alert.alert('ล้างประวัติ', `ลบบทสนทนาทั้งหมด ${sessions.length} รายการ?`, [
+            { text: 'ยกเลิก', style: 'cancel' },
+            { text: 'ลบทั้งหมด', style: 'destructive', onPress: async () => {
+                const failed: ChatSession[] = [];
+
+                for (const item of sessions) {
+                    try {
+                        await deleteRemoteChatSession(item.id);
+                        deletedIdsRef.current.add(item.id);
+                    } catch (e: any) {
+                        // 404 = บนเซิร์ฟเวอร์ไม่มีอยู่แล้ว ถือว่าลบสำเร็จ
+                        if (e?.status === 404) deletedIdsRef.current.add(item.id);
+                        else failed.push(item);
+                    }
+                }
+
+                setSessions(failed);
+                await AsyncStorage.setItem(SESSIONS_KEY, JSON.stringify(failed));
+
+                if (failed.length > 0) {
+                    Alert.alert('ลบไม่สำเร็จ', `ยังลบไม่ได้ ${failed.length} รายการ ลองใหม่อีกครั้ง`);
+                } else {
+                    setActiveSession(null);
+                    setMessages([]);
+                    setSuggestions([]);
+                }
+            }},
+        ]);
+    };
+
     const deleteSession = (id: string, title: string) => {
         Alert.alert("ลบการสนทนา", `ลบ "${title}" ใช่หรือไม่?`, [
             { text: "ยกเลิก", style: "cancel" },
             { text: "ลบ", style: "destructive", onPress: async () => {
+                // ลบบนเซิร์ฟเวอร์ให้สำเร็จก่อน เพราะ loadSessions ยึดข้อมูลเซิร์ฟเวอร์เป็นหลัก
+                // ถ้าลบแต่ในเครื่อง พอเปิดหน้านี้ใหม่มันจะถูกดึงกลับมา
+                try {
+                    await deleteRemoteChatSession(id);
+                } catch (e: any) {
+                    // 404 = บนเซิร์ฟเวอร์ไม่มีอยู่แล้ว (ยังไม่เคยซิงค์) ถือว่าลบสำเร็จ
+                    if (e?.status !== 404) {
+                        Alert.alert('ลบไม่สำเร็จ', e?.message || 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง');
+                        return;
+                    }
+                }
+
+                // กันไม่ให้ saveSession ที่ค้างอยู่สร้างเซสชันนี้กลับขึ้นไปใหม่
+                deletedIdsRef.current.add(id);
+
                 const updated = sessions.filter(s => s.id !== id);
                 setSessions(updated);
                 await AsyncStorage.setItem(SESSIONS_KEY, JSON.stringify(updated));
-                // ลบจากเซิร์ฟเวอร์แบบเงียบๆ
-                try {
-                    await deleteRemoteChatSession(id);
-                } catch(e) {}
+
+                // ถ้าลบห้องที่เปิดอยู่ ต้องออกจากห้องด้วย ไม่งั้นพิมพ์ต่อแล้วมันจะถูกสร้างใหม่
+                if (activeSession?.id === id) {
+                    setActiveSession(null);
+                    setMessages([]);
+                    setSuggestions([]);
+                    setViewMode('list');
+                }
             }}
         ]);
     };
 
     // --- ตรรกะการรับส่งข้อความ (Messaging Logic) ---
-    const sendMessage = async () => {
-        if ((!inputText.trim() && !selectedImage) || isLoading) return;
+    const sendMessage = async (presetText?: string) => {
+        const typed = (presetText ?? inputText).trim();
+        if ((!typed && !selectedImage) || isLoading) return;
 
-        const userText = inputText.trim();
+        const userText = typed;
         const newUserMsg: Message = { 
             id: Date.now().toString(), 
             text: userText, 
@@ -285,6 +437,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
         
         setMessages(updatedMsgs);
         setInputText('');
+        setSuggestions([]);
         setIsLoading(true);
         const currentImageBase64 = selectedImageBase64;
         setSelectedImage(null);
@@ -309,14 +462,22 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     contents: [
-                        {
-                            role: 'user',
-                            parts: promptParts
-                        }
+                        { role: 'user', parts: [{ text: SYSTEM_PROMPT }] },
+                        { role: 'model', parts: [{ text: SYSTEM_ACK }] },
+                        // แนบบทสนทนาก่อนหน้าไปด้วย AI จะได้ตอบต่อเรื่องเดิมได้
+                        ...messages
+                            .filter(m => m.text)
+                            .slice(-12)
+                            .map(m => ({
+                                role: m.sender === 'user' ? 'user' : 'model',
+                                parts: [{ text: m.text }],
+                            })),
+                        { role: 'user', parts: promptParts },
                     ],
                     generationConfig: {
                         temperature: 0.7,
-                        maxOutputTokens: 1000,
+                        // รุ่นที่มี thinking ใช้โควตานี้ไปกับการคิดด้วย ตั้ง 1000 คำตอบเลยถูกตัดกลางประโยค
+                        maxOutputTokens: 4096,
                     }
                 })
             });
@@ -329,7 +490,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 throw new Error(data.error.message);
             }
 
-            const botText = data.candidates?.[0]?.content?.parts?.[0]?.text || "ขออภัยครับ ลองใหม่อีกครั้งนะครับ";
+            const botText = extractGeminiText(data) || "ขออภัยครับ ลองใหม่อีกครั้งนะครับ";
 
             const newBotMsg: Message = { id: (Date.now()+1).toString(), text: botText, sender: 'bot', timestamp: Date.now() };
             const finalMsgs = [...updatedMsgs, newBotMsg];
@@ -348,13 +509,18 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
         const sessId = activeSession?.id || 'sess_' + Date.now();
         let title = activeSession?.title || 'บทสนทนาใหม่';
         
-        if (title === 'บทสนทนาใหม่' || title === 'วิเคราะห์โรคพืช') {
-            const firstUser = currentMsgs.find(m => m.sender === 'user');
-            if (firstUser) title = firstUser.text.substring(0, 25);
+        // เดิมทับชื่อห้องที่มาจากการสแกนด้วย ชื่อเลยกลายเป็น "ผลวิเคราะห์ล่าสุด:..." ทุกครั้ง
+        if (title === 'บทสนทนาใหม่') {
+            const firstUser = currentMsgs.find(m => m.sender === 'user' && m.text.trim());
+            if (firstUser) {
+                const clean = firstUser.text.replace(/\s+/g, ' ').trim();
+                title = clean.length > 25 ? clean.slice(0, 25).trim() + '...' : clean;
+            }
         }
 
         const sessData: ChatSession = {
             id: sessId,
+            plantId: activeSession?.plantId ?? plantId,
             title,
             lastMessage: currentMsgs[currentMsgs.length - 1].text,
             timestamp: Date.now(),
@@ -371,6 +537,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
         await AsyncStorage.setItem(SESSIONS_KEY, JSON.stringify(updatedSessions));
         
         // ซิงค์ข้อมูลไปยังเซิร์ฟเวอร์ในพื้นหลัง
+        if (deletedIdsRef.current.has(sessId)) return; // ถูกลบไปแล้ว อย่าสร้างกลับ
         try {
             await syncRemoteChatSession(sessData as any);
         } catch (err) {
@@ -395,16 +562,8 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                     showBack={true}
                     onBack={() => navigation.navigate('Main')}
                     rightAction={
-                        <TouchableOpacity onPress={() => {
-                            Alert.alert("ล้างประวัติ", "ลบประวัติการแชททั้งหมด?", [
-                                { text: "ยกเลิก" },
-                                { text: "ลบทั้งหมด", style: "destructive", onPress: async () => {
-                                    await AsyncStorage.removeItem(SESSIONS_KEY);
-                                    setSessions([]);
-                                }}
-                            ]);
-                        }} style={chatStyles.headerRightAction}>
-                            <Ionicons name="trash-outline" size={20} color={theme.colors.primary} />
+                        <TouchableOpacity style={chatStyles.addBtnHeader} onPress={startFreshChat}>
+                            <Ionicons name="add" size={moderateScale(24)} color={theme.colors.primary} />
                         </TouchableOpacity>
                     }
                 />
@@ -412,38 +571,60 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 {isListLoading ? (
                     <View style={chatStyles.center}><ActivityIndicator color={theme.colors.primary} /></View>
                 ) : sessions.length === 0 ? (
-                    <View style={chatStyles.emptyState}>
-                        <MaterialCommunityIcons name="chat-plus-outline" size={64} color="#e2e8f0" />
-                        <Text style={chatStyles.emptyText}>ยังไม่มีประวัติการคุย</Text>
-                        <TouchableOpacity style={chatStyles.newChatButton} onPress={startFreshChat}>
-                            <Text style={chatStyles.newChatButtonText}>เริ่มคุยตอนนี้</Text>
-                        </TouchableOpacity>
-                    </View>
+                    <EmptyState
+                        icon="chatbubbles-outline"
+                        title="ยังไม่มีประวัติการคุย"
+                        subtitle="เริ่มถาม AI เกี่ยวกับการดูแลผักของคุณได้เลย"
+                        actionTitle="เริ่มคุยตอนนี้"
+                        actionIcon="chatbubble-ellipses-outline"
+                        onAction={startFreshChat}
+                    />
                 ) : (
                     <FlatList
                         data={sessions}
                         keyExtractor={s => s.id}
-                        contentContainerStyle={{ padding: scale(16) }}
-                        renderItem={({ item }) => (
-                            <TouchableOpacity style={chatStyles.sessionCard} onPress={() => openSession(item)}>
-                                <View style={chatStyles.sessionCardIcon}><MaterialCommunityIcons name="chat-outline" size={22} color={theme.colors.primary} /></View>
-                                <View style={{ flex: 1 }}>
-                                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                                        <Text style={chatStyles.sessionCardTitle} numberOfLines={1}>{item.title}</Text>
-                                        <Text style={chatStyles.sessionCardTime}>{new Date(item.timestamp).toLocaleDateString('th-TH')}</Text>
+                        contentContainerStyle={chatStyles.sessionListContent}
+                        showsVerticalScrollIndicator={false}
+                        ListHeaderComponent={
+                            <View style={chatStyles.listHeaderRow}>
+                                <Text style={chatStyles.listHeaderTitle}>บทสนทนาทั้งหมด</Text>
+                                <View style={chatStyles.listHeaderRight}>
+                                    <View style={chatStyles.countBadge}>
+                                        <Text style={chatStyles.countText}>{sessions.length} รายการ</Text>
                                     </View>
-                                    <Text style={chatStyles.sessionCardLast} numberOfLines={1}>{item.lastMessage}</Text>
+                                    <TouchableOpacity style={chatStyles.clearAllBtn} onPress={clearAllSessions}>
+                                        <Text style={chatStyles.clearAllText}>ล้างทั้งหมด</Text>
+                                    </TouchableOpacity>
                                 </View>
-                                <TouchableOpacity onPress={() => deleteSession(item.id, item.title)} style={{ padding: scale(4) }}>
-                                    <Ionicons name="trash-outline" size={16} color="#cbd5e1" />
-                                </TouchableOpacity>
+                            </View>
+                        }
+                        renderItem={({ item }) => (
+                            <TouchableOpacity style={chatStyles.sessionCard} activeOpacity={0.7} onPress={() => openSession(item)}>
+                                <View style={chatStyles.sessionCardIcon}>
+                                    <MaterialCommunityIcons name="chat-outline" size={moderateScale(19)} color={theme.colors.primary} />
+                                </View>
+                                <View style={chatStyles.sessionCardBody}>
+                                    <View style={chatStyles.sessionRowTop}>
+                                        <Text style={chatStyles.sessionCardTitle} numberOfLines={1}>{item.title}</Text>
+                                        <Text style={chatStyles.sessionCardTime}>{formatCompact(item.timestamp)}</Text>
+                                    </View>
+                                    <View style={chatStyles.sessionRowBottom}>
+                                        <Text style={chatStyles.sessionCardLast} numberOfLines={1}>
+                                            {(item.lastMessage || '').replace(/\s+/g, ' ').trim() || 'ยังไม่มีข้อความ'}
+                                        </Text>
+                                        <TouchableOpacity
+                                            style={chatStyles.sessionDeleteBtn}
+                                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                            onPress={() => deleteSession(item.id, item.title)}
+                                        >
+                                            <Ionicons name="trash-outline" size={moderateScale(15)} color="#CBD5E1" />
+                                        </TouchableOpacity>
+                                    </View>
+                                </View>
                             </TouchableOpacity>
                         )}
                     />
                 )}
-                <TouchableOpacity style={chatStyles.fab} onPress={startFreshChat}>
-                    <Ionicons name="add" size={30} color="#fff" />
-                </TouchableOpacity>
             </View>
         );
     }
@@ -457,8 +638,8 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 showBack={true}
                 onBack={goBackToList}
                 rightAction={
-                    <TouchableOpacity onPress={() => deleteSession(activeSession?.id || '', activeSession?.title || 'แชท')} style={[chatStyles.headerRightAction, { backgroundColor: '#F5F7FA' }]}>
-                        <Ionicons name="trash-outline" size={20} color={theme.colors.primary} />
+                    <TouchableOpacity onPress={() => deleteSession(activeSession?.id || '', activeSession?.title || 'แชท')} style={chatStyles.headerRightAction}>
+                        <Ionicons name="trash-outline" size={20} color={theme.colors.danger} />
                     </TouchableOpacity>
                 }
             />
@@ -472,9 +653,22 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                     ref={flatListRef}
                     data={messages}
                     keyExtractor={m => m.id}
-                    renderItem={({ item }) => {
+                    renderItem={({ item, index }) => {
                         const isU = item.sender === 'user';
+                        // ตัวคั่นเวลาแบบ transcript: ขึ้นเมื่อเป็นข้อความแรก
+                        // หรือเว้นจากข้อความก่อนหน้าเกิน 5 นาที
+                        const prev = index > 0 ? messages[index - 1] : null;
+                        const showDivider =
+                            !!item.timestamp &&
+                            (!prev || !prev.timestamp || item.timestamp - prev.timestamp > 5 * 60 * 1000);
+
                         return (
+                          <>
+                            {showDivider && (
+                                <View style={chatStyles.timeDivider}>
+                                    <Text style={chatStyles.timeDividerText}>{formatRelative(item.timestamp!)}</Text>
+                                </View>
+                            )}
                             <View style={[chatStyles.messageWrapper, isU ? chatStyles.messageWrapperUser : chatStyles.messageWrapperBot]}>
                                 {!isU && <View style={chatStyles.botAvatar}><MaterialCommunityIcons name="robot-outline" size={16} color="#fff" /></View>}
                                 <View style={[chatStyles.messageBubble, isU ? chatStyles.userBubble : chatStyles.botBubble]}>
@@ -483,9 +677,9 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                                         ? <Text style={[chatStyles.messageText, chatStyles.userText]}>{item.text}</Text>
                                         : <MarkdownText text={item.text} />
                                     }
-                                    {item.timestamp && <Text style={{ fontSize: 8, marginTop: 4, opacity: 0.5, color: isU ? '#fff' : '#64748b', alignSelf: 'flex-end' }}>{new Date(item.timestamp).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</Text>}
                                 </View>
                             </View>
+                          </>
                         );
                     }}
                     contentContainerStyle={chatStyles.listContent}
@@ -493,9 +687,13 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 />
 
                 {isLoading && (
-                    <View style={chatStyles.loadingContainer}>
-                        <ActivityIndicator size="small" color={theme.colors.primary} />
-                        <Text style={chatStyles.loadingText}> AI กำลังคิด...</Text>
+                    <View style={chatStyles.typingRow}>
+                        <View style={chatStyles.botAvatar}>
+                            <MaterialCommunityIcons name="robot-happy-outline" size={moderateScale(15)} color="#fff" />
+                        </View>
+                        <View style={chatStyles.typingBubble}>
+                            <TypingDots />
+                        </View>
                     </View>
                 )}
 
@@ -508,12 +706,64 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                     </View>
                 )}
 
+                {/* คำถามแนะนำจากผลวิเคราะห์ล่าสุด — หายไปเมื่อผู้ใช้เริ่มคุยเอง */}
+                {suggestions.length > 0 && (
+                    <View style={chatStyles.suggestWrap}>
+                        <Text style={chatStyles.suggestHint}>ถามต่อจากผลวิเคราะห์</Text>
+                        {suggestions.map((q, i) => (
+                            <TouchableOpacity
+                                key={i}
+                                style={chatStyles.suggestChip}
+                                activeOpacity={0.7}
+                                onPress={() => { setSuggestions([]); sendMessage(q); }}
+                            >
+                                <Ionicons name="help-circle-outline" size={moderateScale(14)} color="#64748B" />
+                                <Text style={chatStyles.suggestText} numberOfLines={2}>{q}</Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+                )}
+
+                {/* เมนูเล็กลอยเหนือปุ่ม + */}
+                {attachMenuOpen && (
+                    <>
+                        <Pressable style={chatStyles.attachBackdrop} onPress={() => setAttachMenuOpen(false)} />
+                        <Animated.View
+                            style={[
+                                chatStyles.attachMenu,
+                                { bottom: inputBarHeight + verticalScale(8) },
+                                {
+                                    opacity: attachAnim,
+                                    transform: [
+                                        { translateY: attachAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) },
+                                        { scale: attachAnim.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
+                                    ],
+                                },
+                            ]}
+                        >
+                            <TouchableOpacity
+                                style={chatStyles.attachItem}
+                                onPress={() => { setAttachMenuOpen(false); pickImage(); }}
+                            >
+                                <Ionicons name="images-outline" size={moderateScale(17)} color={theme.colors.primary} />
+                                <Text style={chatStyles.attachItemText}>เลือกรูปจากคลัง</Text>
+                            </TouchableOpacity>
+                            <View style={chatStyles.attachDivider} />
+                            <TouchableOpacity
+                                style={chatStyles.attachItem}
+                                onPress={() => { setAttachMenuOpen(false); takePhoto(); }}
+                            >
+                                <Ionicons name="camera-outline" size={moderateScale(17)} color={theme.colors.primary} />
+                                <Text style={chatStyles.attachItemText}>ถ่ายรูป</Text>
+                            </TouchableOpacity>
+                        </Animated.View>
+                    </>
+                )}
+
                 <View style={[chatStyles.inputOuterContainer, { paddingBottom: Math.max(insets.bottom, verticalScale(12)) }]}>
-                    <TouchableOpacity style={chatStyles.mediaButton} onPress={pickImage}>
-                        <Ionicons name="image-outline" size={moderateScale(24)} color={theme.colors.primary} />
-                    </TouchableOpacity>
-                    <TouchableOpacity style={chatStyles.mediaButton} onPress={takePhoto}>
-                        <Ionicons name="camera-outline" size={moderateScale(24)} color={theme.colors.primary} />
+                    {/* ปุ่มเดียวรวมทั้งเลือกรูปและถ่ายรูป กดแล้วค่อยเลือก */}
+                    <TouchableOpacity style={chatStyles.mediaButton} onPress={() => setAttachMenuOpen(v => !v)}>
+                        <Ionicons name="add" size={moderateScale(22)} color={theme.colors.primary} />
                     </TouchableOpacity>
                     <View style={chatStyles.inputContainer}>
                         <TextInput
@@ -526,7 +776,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                         />
                         <TouchableOpacity 
                             style={[chatStyles.sendButton, (!inputText.trim() && !selectedImage) && { opacity: 0.5 }]} 
-                            onPress={sendMessage}
+                            onPress={() => sendMessage()}
                             disabled={(!inputText.trim() && !selectedImage) || isLoading}
                         >
                             <Ionicons name="send" size={moderateScale(20)} color="#fff" />

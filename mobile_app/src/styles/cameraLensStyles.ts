@@ -1,8 +1,8 @@
 import { StyleSheet, Platform } from 'react-native';
 import { theme } from './theme';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 
-export const styles = StyleSheet.create({
+export const cameraLensStyles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#000',
@@ -14,16 +14,16 @@ export const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: '#F5F7FA',
-        padding: scale(20),
+        padding: scale(16),
     },
     permissionText: {
-        fontSize: moderateScale(18),
+        fontSize: fontScale(15.5),
         textAlign: 'center',
         marginBottom: verticalScale(20),
         color: '#333',
     },
     button: {
-        backgroundColor: theme.colors.primary,
+        backgroundColor: '#E8F5E9',
         padding: scale(15),
         borderRadius: scale(8),
         alignItems: 'center',
@@ -31,8 +31,8 @@ export const styles = StyleSheet.create({
         marginBottom: verticalScale(10),
     },
     buttonText: {
-        color: theme.colors.white,
-        fontSize: moderateScale(16),
+        color: '#1B5E20',
+        fontSize: fontScale(13.5),
         fontWeight: 'bold',
     },
 
@@ -46,9 +46,9 @@ export const styles = StyleSheet.create({
         position: 'absolute',
         top: Platform.OS === 'android' ? verticalScale(40) : verticalScale(20),
         left: scale(20),
-        width: scale(44),
-        height: scale(44),
-        borderRadius: scale(22),
+        width: scale(34),
+        height: scale(34),
+        borderRadius: scale(17),
         backgroundColor: 'rgba(0,0,0,0.5)',
         justifyContent: 'center',
         alignItems: 'center',
@@ -61,29 +61,29 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-around',
         width: '100%',
-        paddingHorizontal: scale(40),
+        paddingHorizontal: scale(31),
         zIndex: 10,
     },
     galleryButton: {
-        width: scale(44),
-        height: scale(44),
-        borderRadius: scale(22),
+        width: scale(34),
+        height: scale(34),
+        borderRadius: scale(17),
         backgroundColor: 'rgba(0,0,0,0.5)',
         justifyContent: 'center',
         alignItems: 'center',
     },
     shutterButton: {
-        width: scale(76),
-        height: scale(76),
-        borderRadius: scale(38),
+        width: scale(59),
+        height: scale(59),
+        borderRadius: scale(30),
         backgroundColor: 'rgba(255,255,255,0.4)',
         justifyContent: 'center',
         alignItems: 'center',
     },
     shutterInner: {
-        width: scale(60),
-        height: scale(60),
-        borderRadius: scale(30),
+        width: scale(47),
+        height: scale(47),
+        borderRadius: scale(23),
         backgroundColor: theme.colors.white,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
@@ -92,7 +92,7 @@ export const styles = StyleSheet.create({
         elevation: 5,
     },
     loadingOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: 'rgba(0,0,0,0.5)',
         justifyContent: 'center',
         alignItems: 'center',
@@ -113,29 +113,29 @@ export const styles = StyleSheet.create({
         height: verticalScale(60),
     },
     backButton: {
-        width: scale(44),
-        height: scale(44),
+        width: scale(34),
+        height: scale(34),
         justifyContent: 'center',
         alignItems: 'center',
     },
     portalTitle: {
-        fontSize: moderateScale(18),
+        fontSize: fontScale(15.5),
         fontWeight: 'bold',
         color: '#333',
     },
     portalBody: {
         flex: 1,
-        paddingHorizontal: scale(25),
-        paddingTop: verticalScale(30),
+        paddingHorizontal: scale(20),
+        paddingTop: verticalScale(23),
     },
     welcomeBox: {
         alignItems: 'center',
         marginBottom: verticalScale(40),
     },
     aiIconBox: {
-        width: scale(80),
-        height: scale(80),
-        borderRadius: scale(40),
+        width: scale(62),
+        height: scale(62),
+        borderRadius: scale(31),
         backgroundColor: theme.colors.white,
         justifyContent: 'center',
         alignItems: 'center',
@@ -147,13 +147,13 @@ export const styles = StyleSheet.create({
         elevation: 5,
     },
     welcomeTitle: {
-        fontSize: moderateScale(22),
+        fontSize: fontScale(18.5),
         fontWeight: 'bold',
         color: theme.colors.primary,
         marginBottom: verticalScale(10),
     },
     welcomeDesc: {
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         color: '#666',
         textAlign: 'center',
         lineHeight: verticalScale(22),
@@ -162,8 +162,8 @@ export const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: theme.colors.white,
-        padding: scale(20),
-        borderRadius: scale(20),
+        padding: scale(16),
+        borderRadius: scale(16),
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
@@ -171,8 +171,8 @@ export const styles = StyleSheet.create({
         elevation: 3,
     },
     cardIconBox: {
-        width: scale(64),
-        height: scale(64),
+        width: scale(50),
+        height: scale(50),
         borderRadius: scale(16),
         justifyContent: 'center',
         alignItems: 'center',
@@ -182,13 +182,13 @@ export const styles = StyleSheet.create({
         flex: 1,
     },
     cardTitle: {
-        fontSize: moderateScale(16),
+        fontSize: fontScale(13.5),
         fontWeight: 'bold',
         color: '#333',
         marginBottom: verticalScale(4),
     },
     cardDesc: {
-        fontSize: moderateScale(12),
+        fontSize: fontScale(12),
         color: '#888',
     },
     tipBox: {
@@ -200,14 +200,14 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
     },
     tipText: {
-        fontSize: moderateScale(12),
+        fontSize: fontScale(12),
         color: theme.colors.primary,
         marginLeft: scale(10),
         flex: 1,
         lineHeight: verticalScale(18),
     },
     processingOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: 'rgba(255,255,255,0.8)',
         justifyContent: 'center',
         alignItems: 'center',
@@ -215,7 +215,7 @@ export const styles = StyleSheet.create({
     },
     processingText: {
         marginTop: verticalScale(15),
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         color: theme.colors.primary,
         fontWeight: 'bold',
     },
@@ -251,7 +251,7 @@ export const styles = StyleSheet.create({
         elevation: 2,
     },
     modeTabText: {
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         fontWeight: 'bold',
         color: '#888',
         marginLeft: scale(6),
@@ -303,7 +303,7 @@ export const styles = StyleSheet.create({
     },
     gridLabel: {
         color: theme.colors.white,
-        fontSize: moderateScale(12),
+        fontSize: fontScale(12),
         fontWeight: 'bold',
     },
     gridDeleteBtn: {
@@ -318,10 +318,10 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
     },
     introPrimaryButton: {
-        backgroundColor: theme.colors.primary,
+        backgroundColor: '#E8F5E9',
         flexDirection: 'row',
         paddingVertical: verticalScale(14),
-        paddingHorizontal: scale(20),
+        paddingHorizontal: scale(16),
         borderRadius: scale(12),
         justifyContent: 'center',
         alignItems: 'center',
@@ -332,8 +332,8 @@ export const styles = StyleSheet.create({
         elevation: 5,
     },
     introPrimaryButtonText: {
-        color: theme.colors.white,
-        fontSize: moderateScale(16),
+        color: '#1B5E20',
+        fontSize: fontScale(13.5),
         fontWeight: 'bold',
     },
 });

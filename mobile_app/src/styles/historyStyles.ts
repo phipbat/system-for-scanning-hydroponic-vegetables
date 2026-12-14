@@ -1,28 +1,22 @@
 import { StyleSheet } from 'react-native';
 import { theme } from './theme';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 
-export const styles = StyleSheet.create({
+export const historyStyles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: theme.colors.background,
     },
     clearBtnDark: {
-        width: scale(40),
-        height: scale(40),
-        borderRadius: scale(20),
-        backgroundColor: theme.colors.white,
+        width: scale(31),
+        height: scale(31),
+        borderRadius: scale(16),
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-        elevation: 2,
     },
     listContent: {
         padding: scale(16),
-        paddingBottom: verticalScale(30),
+        paddingBottom: verticalScale(23),
     },
 
     // ── Card ──
@@ -43,8 +37,8 @@ export const styles = StyleSheet.create({
         padding: scale(12),
     },
     thumbnail: {
-        width: scale(56),
-        height: scale(56),
+        width: scale(44),
+        height: scale(44),
         borderRadius: scale(10),
         backgroundColor: theme.colors.border,
         marginRight: scale(12),
@@ -53,12 +47,12 @@ export const styles = StyleSheet.create({
         flex: 1,
     },
     cardDate: {
-        fontSize: moderateScale(13),
+        fontSize: fontScale(13),
         color: theme.colors.textSecondary,
         marginBottom: verticalScale(4),
     },
     cardPreview: {
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         color: '#444',
         lineHeight: verticalScale(20),
     },
@@ -78,7 +72,7 @@ export const styles = StyleSheet.create({
         backgroundColor: theme.colors.border,
     },
     resultText: {
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         color: '#333',
         lineHeight: verticalScale(21),
         marginBottom: verticalScale(12),
@@ -90,7 +84,7 @@ export const styles = StyleSheet.create({
     },
     chatButton: {
         flex: 1,
-        backgroundColor: theme.colors.primary,
+        backgroundColor: '#E8F5E9',
         padding: scale(11),
         borderRadius: scale(8),
         flexDirection: 'row',
@@ -99,9 +93,9 @@ export const styles = StyleSheet.create({
         gap: scale(6),
     },
     chatButtonText: {
-        color: theme.colors.white,
+        color: '#1B5E20',
         fontWeight: 'bold',
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
     },
     deleteButton: {
         padding: scale(11),
@@ -120,12 +114,12 @@ export const styles = StyleSheet.create({
         gap: scale(10),
     },
     emptyText: {
-        fontSize: moderateScale(18),
+        fontSize: fontScale(15.5),
         color: '#999',
         fontWeight: '600',
     },
     emptySubtext: {
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         color: '#bbb',
     },
 });

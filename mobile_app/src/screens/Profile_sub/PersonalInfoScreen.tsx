@@ -1,17 +1,19 @@
 // ไฟล์สำหรับหน้า PersonalInfoScreen (หน้าจอจัดการข้อมูลส่วนตัวของผู้ใช้)
 import React, { useState, useEffect } from 'react';
 import {
-    View, StyleSheet, ScrollView, TouchableOpacity,
+    View, ScrollView, TouchableOpacity,
     ActivityIndicator, Alert, Platform, StatusBar,
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
+import AppButton from '../../components/AppButton';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
-import { scale, verticalScale, moderateScale } from '../../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
 import { getUser, apiUpdateUser, AuthUser } from '../../services/api';
 import ActionBar from '../../components/ActionBar';
+import { personalInfoStyles as styles } from '../../styles/personalInfoStyles';
 
 const PersonalInfoScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -137,127 +139,17 @@ const PersonalInfoScreen: React.FC = ({ navigation }: any) => {
                         </View>
                     </View>
 
-                    <TouchableOpacity
-                        style={styles.saveBtn}
+                    <AppButton
+                        title="บันทึกข้อมูล"
+                        icon="checkmark-circle-outline"
                         onPress={handleSave}
-                        disabled={saving}
-                    >
-                        {saving ? (
-                            <ActivityIndicator color="#fff" />
-                        ) : (
-                            <>
-                                <Ionicons name="checkmark-circle-outline" size={22} color="#fff" style={{ marginRight: 8 }} />
-                                <Text style={styles.saveBtnText}>บันทึกข้อมูล</Text>
-                            </>
-                        )}
-                    </TouchableOpacity>
+                        loading={saving}
+                        style={{ marginTop: 10 }}
+                    />
                 </View>
             </ScrollView>
         </View>
     );
 };
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#ffffff',
-    },
-    loadingContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        backgroundColor: '#ffffff',
-    },
-    scroll: {
-        flex: 1,
-    },
-    content: {
-        paddingHorizontal: scale(20),
-        paddingTop: verticalScale(10),
-    },
-    avatarSection: {
-        alignItems: 'center',
-        marginVertical: verticalScale(30),
-    },
-    avatarCircle: {
-        width: scale(100),
-        height: scale(100),
-        borderRadius: scale(50),
-        backgroundColor: '#E8F5E9',
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderWidth: 2,
-        borderColor: '#C8E6C9',
-        marginBottom: verticalScale(12),
-    },
-    avatarInitial: {
-        fontSize: moderateScale(40),
-        fontWeight: 'bold',
-        color: theme.colors.primary,
-    },
-    changeAvatarText: {
-        color: theme.colors.primary,
-        fontWeight: 'bold',
-        fontSize: moderateScale(14),
-    },
-    changeAvatarBtn: {
-        paddingVertical: 8,
-    },
-    form: {
-        marginTop: verticalScale(10),
-    },
-    inputGroup: {
-        marginBottom: verticalScale(20),
-    },
-    label: {
-        fontSize: moderateScale(14),
-        fontWeight: '700',
-        color: '#1a1a2e',
-        marginBottom: verticalScale(8),
-        marginLeft: scale(4),
-    },
-    inputWrapper: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#ffffff',
-        borderRadius: scale(16),
-        borderWidth: 1,
-        borderColor: '#E0E0E0',
-        paddingHorizontal: scale(15),
-        height: verticalScale(56),
-    },
-    disabledInput: {
-        backgroundColor: '#F5F5F5',
-        borderColor: '#EEEEEE',
-    },
-    inputIcon: {
-        marginRight: scale(10),
-    },
-    input: {
-        flex: 1,
-        fontSize: moderateScale(16),
-        color: '#1a1a2e',
-        height: '100%',
-    },
-    saveBtn: {
-        height: verticalScale(56),
-        backgroundColor: '#2E7D32',
-        borderRadius: scale(16),
-        justifyContent: 'center',
-        alignItems: 'center',
-        flexDirection: 'row',
-        marginTop: verticalScale(20),
-        shadowColor: '#2E7D32',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 8,
-        elevation: 6,
-    },
-    saveBtnText: {
-        color: '#ffffff',
-        fontSize: moderateScale(16),
-        fontWeight: 'bold',
-    },
-});
 
 export default PersonalInfoScreen;

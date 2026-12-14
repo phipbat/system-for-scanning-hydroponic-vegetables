@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import Text from '../components/CustomText';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { theme } from '../styles/theme';
 import { AuthUser } from '../services/api';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 
 interface ActionBarProps {
     title?: string;
@@ -77,40 +77,23 @@ export default function ActionBar({
                         {subtitle && <Text style={styles.greetText} numberOfLines={1}>{subtitle}</Text>}
                     </>
                 ) : (
-                    <>
-                        <View style={styles.greetRow}>
-                            <Ionicons name="sunny-outline" size={moderateScale(11)} color={theme.colors.textSecondary} style={{ marginRight: 3 }} />
-                            <Text style={styles.greetText}>สวัสดียามเช้า</Text>
-                        </View>
-                        <Text style={styles.nameText} numberOfLines={1}>
-                            {user?.display_name || user?.name || 'Smart Farmer'}
-                        </Text>
-                    </>
+                    <Text style={styles.nameText} numberOfLines={1}>
+                        {user?.display_name || user?.name || 'Smart Farmer'}
+                    </Text>
                 )}
             </View>
 
             {/* ── ฝั่งขวา: ปุ่มไอคอน ── */}
             <View style={styles.right}>
                 {rightAction ?? (
-                    <>
-                        {/* ปุ่มแชทบอท */}
-                        <TouchableOpacity
-                            style={styles.roundBtn}
-                            onPress={() => navigation.navigate('Chat' as never)}
-                            activeOpacity={0.7}
-                        >
-                            <MaterialCommunityIcons name="robot-outline" size={moderateScale(20)} color={theme.colors.text} />
-                        </TouchableOpacity>
-
-                        {/* ปุ่มแจ้งเตือน */}
-                        <TouchableOpacity 
-                            style={styles.roundBtn} 
-                            onPress={() => navigation.navigate('CameraAlerts' as never)}
-                            activeOpacity={0.7}
-                        >
-                            <Ionicons name="notifications-outline" size={moderateScale(20)} color={theme.colors.text} />
-                        </TouchableOpacity>
-                    </>
+                    /* ปุ่มแจ้งเตือน */
+                    <TouchableOpacity
+                        style={styles.roundBtn}
+                        onPress={() => navigation.navigate('CameraAlerts' as never)}
+                        activeOpacity={0.7}
+                    >
+                        <Ionicons name="notifications-outline" size={moderateScale(20)} color={theme.colors.text} />
+                    </TouchableOpacity>
                 )}
             </View>
         </View>
@@ -118,26 +101,16 @@ export default function ActionBar({
 }
 
 const styles = StyleSheet.create({
-    // ── แถบ Header หลัก — ลอย มีเงา ──
+    // ── แถบ Header หลัก ──
+    // เรียบไปเลย ไม่มีกล่อง ไม่มีเงา ไม่มีมุมโค้ง กลืนไปกับพื้นหน้าจอ
     header: {
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: scale(16),
-        paddingVertical: verticalScale(12),
-        backgroundColor: '#ffffff',
-        marginHorizontal: scale(16),
-        marginTop: scale(16),
-        marginBottom: scale(8),
-        borderRadius: scale(28),
-        // เงานุ่มๆ แบบ premium
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.07,
-        shadowRadius: 16,
-        elevation: 8,
-        // ขอบบางๆ เพิ่ม definition
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.04)',
+        // เว้นระยะใต้แถบสถานะ ไม่งั้นหัวจะไปติดกับนาฬิกา/สัญญาณด้านบน
+        paddingTop: verticalScale(16),
+        paddingBottom: verticalScale(14),
+        backgroundColor: 'transparent',
     },
 
     left: {
@@ -156,27 +129,25 @@ const styles = StyleSheet.create({
 
     // ── Avatar ──
     avatarOuter: {
-        width: scale(44),
-        height: scale(44),
-        borderRadius: scale(22),
+        width: scale(38),
+        height: scale(38),
+        borderRadius: scale(19),
     },
     avatarImg: {
-        width: scale(44),
-        height: scale(44),
-        borderRadius: scale(22),
+        width: scale(38),
+        height: scale(38),
+        borderRadius: scale(19),
     },
     avatarFallback: {
-        width: scale(44),
-        height: scale(44),
-        borderRadius: scale(22),
+        width: scale(38),
+        height: scale(38),
+        borderRadius: scale(19),
         backgroundColor: '#E8F5E9',
         justifyContent: 'center',
         alignItems: 'center',
-        borderWidth: 1.5,
-        borderColor: '#C8E6C9',
     },
     avatarInitial: {
-        fontSize: moderateScale(15),
+        fontSize: fontScale(13.5),
         fontWeight: '800',
         color: theme.colors.primary,
     },
@@ -193,18 +164,16 @@ const styles = StyleSheet.create({
     },
 
     // ── ข้อความ ──
-    greetRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: verticalScale(1),
-    },
+    // ล็อก lineHeight ไว้ ไม่ให้ค่าอัตโนมัติของภาษาไทยดันคำอธิบายลงต่ำเกิน
     greetText: {
-        fontSize: moderateScale(11),
+        fontSize: fontScale(11),
+        lineHeight: fontScale(14),
         color: theme.colors.textSecondary,
         fontWeight: '600',
     },
     nameText: {
-        fontSize: moderateScale(18),
+        fontSize: fontScale(16),
+        lineHeight: fontScale(20),
         fontWeight: '800',
         color: theme.colors.text,
         letterSpacing: -0.3,
@@ -212,14 +181,10 @@ const styles = StyleSheet.create({
 
     // ── ปุ่มกลม ──
     roundBtn: {
-        width: scale(40),
-        height: scale(40),
-        borderRadius: scale(20),
-        backgroundColor: '#F5F7FA',
+        width: scale(35),
+        height: scale(35),
         justifyContent: 'center',
         alignItems: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.05)',
     },
 
     // ── Badge แจ้งเตือน ──
@@ -238,7 +203,7 @@ const styles = StyleSheet.create({
     },
     badgeText: {
         color: '#ffffff',
-        fontSize: moderateScale(8),
+        fontSize: fontScale(8),
         fontWeight: 'bold',
     },
 });

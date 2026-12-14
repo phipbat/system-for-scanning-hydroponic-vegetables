@@ -1,24 +1,37 @@
 import React, { useState, useCallback } from 'react';
 import {
     View, Image, TouchableOpacity, StatusBar, ActivityIndicator,
-    Modal, Alert, RefreshControl, FlatList, StyleSheet
+    Modal, Alert, RefreshControl, FlatList
 } from 'react-native';
 import TextInput from '../components/CustomTextInput';
 import Text from '../components/CustomText';
+import AppButton from '../components/AppButton';
+import WheelPicker from '../components/WheelPicker';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cacheDirectory, downloadAsync, readAsStringAsync } from 'expo-file-system/legacy';
 import ActionBar from '../components/ActionBar';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
-import { GEMINI_API_URL } from '../services/geminiConfig';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
+import { GEMINI_API_URL, extractGeminiText } from '../services/geminiConfig';
 import { theme } from '../styles/theme';
+import { cameraStyles as s } from '../styles/cameraStyles';
+import { formatShortDateTime } from '../utils/format';
+import { healthBadge } from '../utils/health';
 import {
-    API_BASE_URL, fetchCameras, addCamera, deleteCamera,
+    API_BASE_URL, fetchCameras, addCamera, deleteCamera, setCameraSchedule, parseCameraTimes,
     fetchCameraHistory, apiSyncAnalysis, apiDeleteAnalysis,
     CameraRecord, CameraAnalysisRecord
 } from '../services/api';
+
+// วงล้อเลือกเวลาแบบนาฬิกา 24 ชั่วโมง นาทีก้าวทีละ 5
+const HOUR_VALUES = Array.from({ length: 24 }, (_, i) => i);
+const MINUTE_VALUES = Array.from({ length: 12 }, (_, i) => i * 5);
+const MAX_TIMES = 12;
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
 
 const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -36,6 +49,16 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
 
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [webViewKey, setWebViewKey] = useState(Date.now());
+    const [fullscreen, setFullscreen] = useState(false);
+    const [highQuality, setHighQuality] = useState(false);
+    // เต็มจอแบบไม่มีขอบดำ ต้องยอมให้ภาพถูกตัดขอบบนล่างนิดหน่อย
+    const [fillScreen, setFillScreen] = useState(true);
+    const [scheduleOpen, setScheduleOpen] = useState(false);
+    const [savingSchedule, setSavingSchedule] = useState(false);
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const [pickHour, setPickHour] = useState(8);
+    const [pickMinute, setPickMinute] = useState(0);
+    const [times, setTimes] = useState<string[]>([]);
 
     useFocusEffect(
         useCallback(() => {
@@ -46,7 +69,9 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
     const loadCameras = async () => {
         try {
             setIsRefreshing(true);
-            const data = await fetchCameras(6);
+            // เดิมฮาร์ดโค้ด farm_id = 6 ไว้ ซึ่งเป็นฟาร์มที่ไม่มีอยู่จริงแล้ว รายการเลยว่างเสมอ
+            // ตอนนี้ /cameras กรองตามเจ้าของให้อยู่แล้ว ไม่ต้องระบุฟาร์ม
+            const data = await fetchCameras();
             setCameras(data);
         } catch (e) {
             console.error('loadCameras:', e);
@@ -83,13 +108,106 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
         setWebViewKey(Date.now());
     };
 
-    const getLiveViewerUrl = () => {
+    const getLiveViewerUrl = (fit?: 'cover' | 'contain') => {
         const id = selectedCamera?.id;
-        return `${API_BASE_URL}/api/camera/live-viewer${id ? `/${id}` : ''}?_t=${webViewKey}`;
+        const quality = highQuality ? '&quality=high' : '';
+        const fitParam = fit ? `&fit=${fit}` : '';
+        return `${API_BASE_URL}/api/camera/live-viewer${id ? `/${id}` : ''}?_t=${webViewKey}${quality}${fitParam}`;
     };
 
     const getSnapshotUrl = (id: number) =>
         `${API_BASE_URL}/api/camera/snapshot/${id}?t=${Date.now()}`;
+
+    // ส่งรายการเวลาไปให้เซิร์ฟเวอร์ ลิสต์ว่าง = ปิดการวิเคราะห์อัตโนมัติ
+    const applySchedule = async () => {
+        if (!selectedCamera) return;
+        try {
+            setSavingSchedule(true);
+            const updated = await setCameraSchedule(selectedCamera.id, times);
+            setSelectedCamera(updated);
+            setCameras(prev => prev.map(c => (c.id === updated.id ? updated : c)));
+            setScheduleOpen(false);
+            Alert.alert(
+                times.length > 0 ? 'บันทึกเวลาแล้ว' : 'ปิดการวิเคราะห์อัตโนมัติแล้ว',
+                times.length > 0
+                    ? `ระบบจะถ่ายภาพและวิเคราะห์ให้ทุกวันเวลา ${times.join(' · ')} น.`
+                    : 'จะไม่วิเคราะห์อัตโนมัติอีก',
+            );
+        } catch (e: any) {
+            Alert.alert('บันทึกไม่สำเร็จ', e?.message || 'ลองใหม่อีกครั้ง');
+        } finally {
+            setSavingSchedule(false);
+        }
+    };
+
+    const openSchedule = () => {
+        setTimes(parseCameraTimes(selectedCamera?.auto_times));
+        setPickerOpen(false);
+        setPickHour(8);
+        setPickMinute(0);
+        setScheduleOpen(true);
+    };
+
+    const addTime = () => {
+        const value = `${pad2(pickHour)}:${pad2(pickMinute)}`;
+        if (times.includes(value)) {
+            Alert.alert('มีเวลานี้อยู่แล้ว', `ตั้ง ${value} น. ไว้แล้ว`);
+            return;
+        }
+        if (times.length >= MAX_TIMES) {
+            Alert.alert('ตั้งได้สูงสุด 12 เวลา', 'ลบเวลาที่ไม่ใช้ออกก่อน');
+            return;
+        }
+        setTimes(prev => [...prev, value].sort());
+        setPickerOpen(false);
+    };
+
+    const removeTime = (value: string) => setTimes(prev => prev.filter(t => t !== value));
+
+    // เต็มจอ = หมุนเป็นแนวนอน ภาพจากกล้องเป็น 16:9 อยู่แล้ว จึงได้พื้นที่เต็มกว่าแนวตั้งมาก
+    const openFullscreen = async () => {
+        setFullscreen(true);
+        try {
+            await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
+        } catch (e) {
+            // บางเครื่องล็อกแนวไม่ได้ ก็ยังดูเต็มจอแนวตั้งได้อยู่
+        }
+    };
+
+    const closeFullscreen = async () => {
+        setFullscreen(false);
+        try {
+            await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+        } catch (e) {}
+    };
+
+    // สลับความคมชัด main stream (101) คมกว่าแต่หนักและบางทีกล้องไม่ยอมให้ดึง
+    const toggleQuality = () => {
+        setHighQuality(v => !v);
+        setWebViewKey(Date.now());
+    };
+
+    const toggleFill = () => {
+        setFillScreen(v => !v);
+        setWebViewKey(Date.now());
+    };
+
+    // กลับสู่แนวตั้งเสมอเมื่อออกจากหน้านี้ ไม่งั้นหน้าอื่นจะค้างแนวนอน
+    React.useEffect(() => {
+        return () => {
+            ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+        };
+    }, []);
+
+
+    // ปุ่มบอกสถานะในตัว ไม่ต้องเปิดเข้าไปดูก็รู้ว่าตั้งเวลาไว้หรือยัง
+    const scheduleTimes = parseCameraTimes(selectedCamera?.auto_times);
+    const scheduleSummary = scheduleTimes.length === 0
+        ? 'ตั้งเวลา'
+        : scheduleTimes.length === 1
+            ? scheduleTimes[0]
+            : `${scheduleTimes.length} เวลา`;
+
 
     const analyzeWithAi = async () => {
         if (isAnalyzing || !selectedCamera) return;
@@ -116,7 +234,7 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
                 })
             });
             const json = await res.json();
-            const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+            const text = extractGeminiText(json);
             if (!text) throw new Error('AI ไม่ตอบกลับ');
 
             await apiSyncAnalysis({
@@ -189,11 +307,8 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
         ]);
     };
 
-    const formatDate = (ts?: string) => {
-        if (!ts) return '-';
-        const d = new Date(ts.replace(' ', 'T'));
-        return isNaN(d.getTime()) ? '-' : d.toLocaleString('th-TH');
-    };
+    // เซิร์ฟเวอร์บางจุดส่งเวลามาแบบเว้นวรรคแทน T ต้องแปลงก่อน แล้วค่อยใช้ตัวกลาง
+    const formatDate = (ts?: string) => (ts ? formatShortDateTime(ts.replace(' ', 'T')) : '-');
 
     // ─── VIEW 1: รายการกล้อง ───────────────────────────────────
     if (!selectedCamera) {
@@ -282,22 +397,18 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
                                 autoCorrect={false}
                             />
                             <View style={s.modalBtns}>
-                                <TouchableOpacity
-                                    style={s.cancelBtn}
+                                <AppButton
+                                    title="ยกเลิก"
+                                    variant="ghost"
                                     onPress={() => setIsAddModalVisible(false)}
-                                >
-                                    <Text style={{ color: '#666', fontWeight: 'bold' }}>ยกเลิก</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={s.saveBtn}
+                                    style={{ flex: 1, minWidth: 0 }}
+                                />
+                                <AppButton
+                                    title="บันทึก"
                                     onPress={handleAddCamera}
-                                    disabled={isAdding}
-                                >
-                                    {isAdding
-                                        ? <ActivityIndicator size="small" color="#fff" />
-                                        : <Text style={{ color: '#fff', fontWeight: 'bold' }}>บันทึก</Text>
-                                    }
-                                </TouchableOpacity>
+                                    loading={isAdding}
+                                    style={{ flex: 1, minWidth: 0 }}
+                                />
                             </View>
                         </View>
                     </View>
@@ -316,21 +427,9 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
                 showBack={true}
                 onBack={handleBack}
                 rightAction={
-                    <View style={{ flexDirection: 'row', gap: scale(8) }}>
-                        <TouchableOpacity style={s.iconBtn} onPress={handleRefreshLive}>
-                            <Ionicons name="refresh" size={20} color={theme.colors.primary} />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            style={[s.iconBtn, isAnalyzing && { opacity: 0.6 }]}
-                            onPress={analyzeWithAi}
-                            disabled={isAnalyzing}
-                        >
-                            {isAnalyzing
-                                ? <ActivityIndicator size="small" color={theme.colors.primary} />
-                                : <MaterialCommunityIcons name="robot-outline" size={20} color={theme.colors.primary} />
-                            }
-                        </TouchableOpacity>
-                    </View>
+                    <TouchableOpacity style={s.iconBtn} onPress={handleRefreshLive}>
+                        <Ionicons name="refresh" size={20} color={theme.colors.primary} />
+                    </TouchableOpacity>
                 }
             />
 
@@ -368,6 +467,55 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
                             <Text style={s.cameraNameText}>{selectedCamera.name}</Text>
                         </View>
 
+                        {/* แถบควบคุมกล้อง 5 ปุ่ม ย้ายลงมาจากหัวหน้าจอ จะได้เห็นว่าปุ่มไหนทำอะไร */}
+                        <View style={s.controlBar}>
+                            {[
+                                {
+                                    key: 'full', icon: 'expand-outline', label: 'เต็มจอ',
+                                    onPress: openFullscreen, active: false,
+                                },
+                                {
+                                    key: 'quality', icon: 'sparkles-outline', label: highQuality ? 'คมชัด HD' : 'ภาพปกติ',
+                                    onPress: toggleQuality, active: highQuality,
+                                },
+                                {
+                                    key: 'ai', icon: 'scan-outline', label: isAnalyzing ? 'กำลังอ่าน' : 'วิเคราะห์',
+                                    onPress: analyzeWithAi, active: false, busy: isAnalyzing,
+                                },
+                                {
+                                    key: 'timer', icon: 'alarm-outline', label: scheduleSummary,
+                                    onPress: openSchedule, active: !!selectedCamera.auto_times,
+                                },
+                                {
+                                    key: 'refresh', icon: 'refresh-outline', label: 'รีเฟรช',
+                                    onPress: handleRefreshLive, active: false,
+                                },
+                            ].map(item => (
+                                <TouchableOpacity
+                                    key={item.key}
+                                    style={[s.controlBtn, item.active && s.controlBtnActive]}
+                                    activeOpacity={0.7}
+                                    onPress={item.onPress}
+                                    disabled={item.busy}
+                                >
+                                    {item.busy
+                                        ? <ActivityIndicator size="small" color={theme.colors.primary} />
+                                        : <Ionicons
+                                            name={item.icon as any}
+                                            size={moderateScale(19)}
+                                            color={item.active ? '#1B5E20' : theme.colors.primary}
+                                        />
+                                    }
+                                    <Text
+                                        style={[s.controlLabel, item.active && s.controlLabelActive]}
+                                        numberOfLines={1}
+                                    >
+                                        {item.label}
+                                    </Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+
                         {/* History Header */}
                         <View style={s.historyHeader}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(6) }}>
@@ -385,9 +533,9 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
                         <View style={s.historyRow}>
                             <Text style={s.historyDate}>{formatDate(item.timestamp)}</Text>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: scale(8) }}>
-                                <View style={[s.statusBadge, { backgroundColor: item.health_status === 'Danger' ? '#FEE2E2' : '#DCFCE7' }]}>
-                                    <Text style={{ fontSize: moderateScale(11), fontWeight: 'bold', color: item.health_status === 'Danger' ? '#EF4444' : '#16A34A' }}>
-                                        {item.health_status === 'Danger' ? 'พบโรค' : 'ปกติ'}
+                                <View style={[s.statusBadge, { backgroundColor: healthBadge(item.health_status).bg }]}>
+                                    <Text style={{ fontSize: fontScale(11), fontWeight: 'bold', color: healthBadge(item.health_status).color }}>
+                                        {healthBadge(item.health_status).text}
                                     </Text>
                                 </View>
                                 <TouchableOpacity onPress={() => handleDeleteHistory(item.id)}>
@@ -418,57 +566,138 @@ const MonitorLiveScreen: React.FC = ({ navigation: _navigation }: any) => {
                     ) : null
                 }
             />
+
+            {/* โหมดเต็มจอแนวนอน มีปุ่มวิเคราะห์อยู่ในนั้นด้วย จะได้ไม่ต้องออกมากดข้างนอก */}
+            <Modal
+                visible={fullscreen}
+                animationType="fade"
+                onRequestClose={closeFullscreen}
+                statusBarTranslucent
+                navigationBarTranslucent
+                supportedOrientations={['landscape', 'portrait']}
+            >
+                <View style={s.fullscreenBox}>
+                    <WebView
+                        key={`full-${webViewKey}`}
+                        source={{ uri: getLiveViewerUrl(fillScreen ? 'cover' : 'contain') }}
+                        originWhitelist={['*']}
+                        mixedContentMode="always"
+                        javaScriptEnabled
+                        style={s.fullscreenWeb}
+                    />
+
+                    <View style={s.fullscreenTop}>
+                        <View style={s.liveIndicator}>
+                            <View style={s.liveDot} />
+                            <Text style={s.liveText}>LIVE</Text>
+                        </View>
+                        <Text style={s.fullscreenName} numberOfLines={1}>{selectedCamera.name}</Text>
+                    </View>
+
+                    <View style={s.fullscreenTools}>
+                        <TouchableOpacity style={s.fullscreenBtn} onPress={toggleQuality}>
+                            <Ionicons name="sparkles-outline" size={moderateScale(18)} color={highQuality ? '#86EFAC' : '#fff'} />
+                            <Text style={s.fullscreenBtnText}>{highQuality ? 'HD' : 'ปกติ'}</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={s.fullscreenBtn} onPress={analyzeWithAi} disabled={isAnalyzing}>
+                            {isAnalyzing
+                                ? <ActivityIndicator size="small" color="#fff" />
+                                : <Ionicons name="scan-outline" size={moderateScale(18)} color="#fff" />
+                            }
+                            <Text style={s.fullscreenBtnText}>{isAnalyzing ? 'กำลังอ่าน' : 'วิเคราะห์'}</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={s.fullscreenBtn} onPress={toggleFill}>
+                            <Ionicons
+                                name={fillScreen ? 'scan-outline' : 'resize-outline'}
+                                size={moderateScale(18)}
+                                color={fillScreen ? '#86EFAC' : '#fff'}
+                            />
+                            <Text style={s.fullscreenBtnText}>{fillScreen ? 'เต็มจอ' : 'พอดีจอ'}</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={s.fullscreenBtn} onPress={handleRefreshLive}>
+                            <Ionicons name="refresh-outline" size={moderateScale(18)} color="#fff" />
+                            <Text style={s.fullscreenBtnText}>รีเฟรช</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={[s.fullscreenBtn, s.fullscreenClose]} onPress={closeFullscreen}>
+                            <Ionicons name="contract-outline" size={moderateScale(18)} color="#fff" />
+                            <Text style={s.fullscreenBtnText}>ย่อ</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* เลือกความถี่การวิเคราะห์อัตโนมัติ */}
+            <Modal visible={scheduleOpen} animationType="slide" transparent onRequestClose={() => setScheduleOpen(false)}>
+                <View style={s.modalOverlay}>
+                    <View style={s.scheduleSheet}>
+                        <Text style={s.scheduleTitle}>ตั้งเวลาวิเคราะห์อัตโนมัติ</Text>
+                        <Text style={s.scheduleSubtitle}>
+                            ระบบจะถ่ายภาพจากกล้องแล้วให้ AI วิเคราะห์ตามเวลาที่ตั้งไว้ทุกวัน พบความผิดปกติจะแจ้งเตือนทันที
+                        </Text>
+
+                        {/* เวลาที่ตั้งไว้ กดกากบาทเพื่อลบทีละอัน */}
+                        {times.length === 0 ? (
+                            <Text style={s.timeEmpty}>ยังไม่ได้ตั้งเวลา · กดเพิ่มเวลาด้านล่าง</Text>
+                        ) : (
+                            <View style={s.timeChipWrap}>
+                                {times.map(time => (
+                                    <View key={time} style={s.timeChip}>
+                                        <Text style={s.timeChipText}>{time} น.</Text>
+                                        <TouchableOpacity onPress={() => removeTime(time)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                                            <Ionicons name="close" size={moderateScale(14)} color="#1B5E20" />
+                                        </TouchableOpacity>
+                                    </View>
+                                ))}
+                            </View>
+                        )}
+
+                        {/* วงล้อเลือกเวลาแบบนาฬิกา */}
+                        {pickerOpen ? (
+                            <View style={s.customBox}>
+                                <View style={s.customFieldRow}>
+                                    <WheelPicker values={HOUR_VALUES} value={pickHour} onChange={setPickHour} />
+                                    <Text style={s.timeColon}>:</Text>
+                                    <WheelPicker values={MINUTE_VALUES} value={pickMinute} onChange={setPickMinute} />
+                                </View>
+                                <Text style={s.customPreview}>
+                                    เพิ่มเวลา {pad2(pickHour)}:{pad2(pickMinute)} น.
+                                </Text>
+                                <View style={{ flexDirection: 'row', gap: scale(8), marginTop: verticalScale(10) }}>
+                                    <AppButton title="ยกเลิก" variant="ghost" onPress={() => setPickerOpen(false)} style={{ flex: 1, minWidth: 0 }} />
+                                    <AppButton title="เพิ่มเวลานี้" icon="checkmark" onPress={addTime} style={{ flex: 1, minWidth: 0 }} />
+                                </View>
+                            </View>
+                        ) : (
+                            <TouchableOpacity style={s.scheduleRow} activeOpacity={0.7} onPress={() => setPickerOpen(true)}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={s.scheduleLabel}>เพิ่มเวลา</Text>
+                                    <Text style={s.scheduleHint}>ตั้งได้สูงสุด {MAX_TIMES} เวลาต่อวัน</Text>
+                                </View>
+                                <Ionicons name="add-circle-outline" size={moderateScale(20)} color={theme.colors.primary} />
+                            </TouchableOpacity>
+                        )}
+
+                        {savingSchedule && <ActivityIndicator style={{ marginTop: verticalScale(10) }} color={theme.colors.primary} />}
+
+                        <AppButton
+                            title={times.length > 0 ? 'บันทึกเวลา' : 'ปิดการวิเคราะห์อัตโนมัติ'}
+                            icon="save-outline"
+                            onPress={applySchedule}
+                            disabled={savingSchedule}
+                            fullWidth
+                            style={{ marginTop: verticalScale(12) }}
+                        />
+
+                        <AppButton title="ปิด" variant="ghost" onPress={() => setScheduleOpen(false)} style={{ marginTop: verticalScale(14) }} />
+                    </View>
+                </View>
+            </Modal>
         </View>
     );
 };
-
-const s = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#F8FAFC' },
-
-    // Camera List
-    addBtn: { width: scale(38), height: scale(38), borderRadius: scale(19), backgroundColor: '#F0FDF4', justifyContent: 'center', alignItems: 'center', elevation: 2, borderWidth: 1, borderColor: '#DCFCE7' },
-    emptyBox: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: scale(10) },
-    emptyTitle: { fontSize: moderateScale(18), color: '#999', fontWeight: 'bold' },
-    emptySubtitle: { fontSize: moderateScale(14), color: '#bbb' },
-    cameraCard: { backgroundColor: '#fff', borderRadius: scale(14), padding: scale(14), flexDirection: 'row', alignItems: 'center', marginBottom: scale(12), elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 4 },
-    thumbBox: { width: scale(60), height: scale(60), borderRadius: scale(12), backgroundColor: '#f0f0f0', marginRight: scale(14), overflow: 'hidden', position: 'relative' },
-    thumb: { width: '100%', height: '100%' },
-    statusDot: { position: 'absolute', bottom: scale(4), right: scale(4), width: scale(10), height: scale(10), borderRadius: scale(5), borderWidth: 2, borderColor: '#fff' },
-    cardName: { fontSize: moderateScale(16), fontWeight: 'bold', color: '#1a1a2e', marginBottom: scale(3) },
-    cardStatus: { fontSize: moderateScale(12), fontWeight: '600' },
-    trashBtn: { padding: scale(8) },
-
-    // Modal
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    modalBox: { backgroundColor: '#fff', borderTopLeftRadius: scale(24), borderTopRightRadius: scale(24), padding: scale(24), paddingBottom: scale(40) },
-    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: scale(20) },
-    modalTitle: { fontSize: moderateScale(18), fontWeight: 'bold', color: '#1a1a2e' },
-    input: { borderWidth: 1, borderColor: '#E2E8F0', borderRadius: scale(12), padding: scale(13), fontSize: moderateScale(14), marginBottom: scale(14), backgroundColor: '#F8FAFC' },
-    modalBtns: { flexDirection: 'row', gap: scale(10), marginTop: scale(4) },
-    cancelBtn: { flex: 1, padding: scale(13), borderRadius: scale(12), borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center' },
-    saveBtn: { flex: 1, padding: scale(13), borderRadius: scale(12), backgroundColor: theme.colors.primary, alignItems: 'center' },
-
-    // Live View
-    iconBtn: { width: scale(36), height: scale(36), borderRadius: scale(18), backgroundColor: '#F0FDF4', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#DCFCE7' },
-    videoBox: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000', overflow: 'hidden' },
-    videoLoading: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000' },
-    loadingText: { color: '#fff', marginTop: scale(10), fontSize: moderateScale(13), opacity: 0.7 },
-    statusBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: scale(16), paddingVertical: scale(10), backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-    liveIndicator: { flexDirection: 'row', alignItems: 'center', gap: scale(6), backgroundColor: '#FEE2E2', paddingHorizontal: scale(10), paddingVertical: scale(4), borderRadius: scale(20) },
-    liveDot: { width: scale(7), height: scale(7), borderRadius: scale(4), backgroundColor: '#EF4444' },
-    liveText: { fontSize: moderateScale(11), fontWeight: 'bold', color: '#EF4444' },
-    cameraNameText: { fontSize: moderateScale(13), fontWeight: 'bold', color: '#64748B' },
-
-    // History
-    historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: scale(16), paddingVertical: scale(14) },
-    historyTitle: { fontSize: moderateScale(16), fontWeight: 'bold', color: '#1a1a2e' },
-    historyCard: { marginHorizontal: scale(16), backgroundColor: '#fff', borderRadius: scale(14), padding: scale(13), marginBottom: scale(10), elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
-    historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: scale(8) },
-    historyDate: { fontSize: moderateScale(11), color: '#94A3B8' },
-    statusBadge: { paddingHorizontal: scale(8), paddingVertical: scale(3), borderRadius: scale(20) },
-    historyImg: { width: '100%', height: verticalScale(110), borderRadius: scale(10), marginBottom: scale(8) },
-    historyDesc: { fontSize: moderateScale(12), color: '#475569', lineHeight: 18 },
-    emptyHistory: { alignItems: 'center', paddingVertical: scale(30) },
-});
 
 export default MonitorLiveScreen;

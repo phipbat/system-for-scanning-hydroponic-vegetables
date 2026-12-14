@@ -1,16 +1,18 @@
 // ไฟล์สำหรับหน้า NotificationsSettingsScreen (หน้าจอกำหนดค่าการแจ้งเตือนของระบบ)
 import React, { useState, useEffect } from 'react';
 import {
-    View, StyleSheet, ScrollView, TouchableOpacity,
+    View, ScrollView, TouchableOpacity,
     ActivityIndicator, FlatList, RefreshControl, StatusBar,
 } from 'react-native';
 import Text from '../../components/CustomText';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
-import { scale, verticalScale, moderateScale } from '../../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
 import { getUser, fetchNotifications, markNotificationRead, AuthUser, NotificationRecord } from '../../services/api';
 import ActionBar from '../../components/ActionBar';
+import { notificationsSettingsStyles as styles } from '../../styles/notificationsSettingsStyles';
+import { formatRelative } from '../../utils/format';
 
 const NotificationsSettingsScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -69,7 +71,7 @@ const NotificationsSettingsScreen: React.FC = ({ navigation }: any) => {
                     {!item.is_read && <View style={styles.unreadDot} />}
                 </View>
                 <Text style={styles.notifMessage} numberOfLines={2}>{item.message}</Text>
-                <Text style={styles.notifTime}>{new Date(item.created_at).toLocaleString('th-TH')}</Text>
+                <Text style={styles.notifTime}>{formatRelative(item.created_at)}</Text>
             </View>
         </TouchableOpacity>
     );
@@ -106,99 +108,5 @@ const NotificationsSettingsScreen: React.FC = ({ navigation }: any) => {
         </View>
     );
 };
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#ffffff',
-    },
-    listContent: {
-        padding: scale(16),
-    },
-    notifCard: {
-        flexDirection: 'row',
-        backgroundColor: '#ffffff',
-        borderRadius: scale(20),
-        padding: scale(16),
-        marginBottom: verticalScale(12),
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.03)',
-        alignItems: 'center',
-    },
-    unreadCard: {
-        backgroundColor: '#FCFFFC',
-        borderColor: '#E8F5E9',
-        elevation: 2,
-        shadowColor: theme.colors.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-    },
-    notifIconBox: {
-        width: scale(50),
-        height: scale(50),
-        borderRadius: scale(15),
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: scale(15),
-    },
-    notifContent: {
-        flex: 1,
-    },
-    notifHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: 4,
-    },
-    notifTitle: {
-        fontSize: moderateScale(15),
-        fontWeight: 'bold',
-        color: '#1a1a2e',
-        flex: 1,
-    },
-    unreadText: {
-        color: '#000',
-    },
-    unreadDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: theme.colors.primary,
-        marginLeft: 8,
-    },
-    notifMessage: {
-        fontSize: moderateScale(13),
-        color: '#6c757d',
-        marginBottom: 6,
-    },
-    notifTime: {
-        fontSize: moderateScale(11),
-        color: '#B0B8C1',
-    },
-    centeredLoading: {
-        position: 'absolute',
-        top: '50%',
-        alignSelf: 'center',
-    },
-    emptyState: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: verticalScale(100),
-        paddingHorizontal: scale(40),
-    },
-    emptyTitle: {
-        fontSize: moderateScale(18),
-        fontWeight: 'bold',
-        color: '#1a1a2e',
-        marginTop: verticalScale(20),
-    },
-    emptySub: {
-        fontSize: moderateScale(14),
-        color: '#6c757d',
-        textAlign: 'center',
-        marginTop: verticalScale(8),
-    },
-});
 
 export default NotificationsSettingsScreen;

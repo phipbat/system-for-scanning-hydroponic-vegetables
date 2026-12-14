@@ -1,18 +1,21 @@
 // ไฟล์สำหรับหน้า HistoryScreen (หน้าแสดงประวัติการวิเคราะห์โรคพืช)
 import React, { useState, useCallback } from 'react';
 import {
-    View, StyleSheet, TouchableOpacity,
+    View, TouchableOpacity,
     FlatList, Image, Alert, Platform, StatusBar
 } from 'react-native';
 import Text from '../components/CustomText';
+import EmptyState from '../components/EmptyState';
+import AppButton from '../components/AppButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ActionBar from '../components/ActionBar';
-import { styles } from '../styles/historyStyles';
+import { historyStyles as styles } from '../styles/historyStyles';
 import { verticalScale } from '../utils/responsive';
 import { apiDeleteAnalysis, apiCheckDeletedRecords } from '../services/api';
+import { formatDateTime } from '../utils/format';
 
 const STORAGE_KEY = '@analysis_history';
 
@@ -46,10 +49,7 @@ export const saveAnalysisToHistory = async (
 
         const newRecord: AnalysisRecord = {
             id: Date.now().toString(),
-            date: new Date().toLocaleString('th-TH', {
-                year: 'numeric', month: 'short', day: 'numeric',
-                hour: '2-digit', minute: '2-digit'
-            }),
+            date: formatDateTime(new Date()),
             imageBase64,
             result,
             serverId,
@@ -190,16 +190,15 @@ const HistoryScreen: React.FC = ({ navigation }: any) => {
                         <Text style={styles.resultText}>{item.result}</Text>
 
                         <View style={styles.actionRow}>
-                            <TouchableOpacity
-                                style={styles.chatButton}
+                            <AppButton
+                                title="ถามต่อในแชท"
+                                icon="chatbubble-outline"
                                 onPress={() => navigation.navigate('Chat', {
                                     analysisContext: item.result,
                                     imageBase64: item.imageBase64,
                                 })}
-                            >
-                                <Ionicons name="chatbubble-outline" size={16} color="#fff" />
-                                <Text style={styles.chatButtonText}>  ถามต่อในแชท</Text>
-                            </TouchableOpacity>
+                                style={{ flex: 1, minWidth: 0 }}
+                            />
                             <TouchableOpacity
                                 style={styles.deleteButton}
                                 onPress={() => deleteRecord(item.id, item.serverId)}
@@ -230,11 +229,11 @@ const HistoryScreen: React.FC = ({ navigation }: any) => {
             />
 
             {history.length === 0 ? (
-                <View style={styles.emptyContainer}>
-                    <Ionicons name="folder-open-outline" size={60} color="#ccc" />
-                    <Text style={styles.emptyText}>ยังไม่มีประวัติการวิเคราะห์</Text>
-                    <Text style={styles.emptySubtext}>ถ่ายรูปหรืออัพโหลดรูปเพื่อวิเคราะห์โรคผัก</Text>
-                </View>
+                <EmptyState
+                    icon="folder-open-outline"
+                    title="ยังไม่มีประวัติการวิเคราะห์"
+                    subtitle="ถ่ายรูปหรืออัปโหลดรูปเพื่อวิเคราะห์โรคผัก"
+                />
             ) : (
                 <FlatList
                     data={history}

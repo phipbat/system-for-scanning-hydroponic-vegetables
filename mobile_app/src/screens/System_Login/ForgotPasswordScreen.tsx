@@ -1,12 +1,14 @@
 // ไฟล์สำหรับหน้า ForgotPasswordScreen (หน้าจอขอรีเซ็ตรหัสผ่านในกรณีที่ลืม)
 import React, { useState } from 'react';
 import {
-    View, TouchableOpacity, SafeAreaView,
+    View, TouchableOpacity,
     ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Alert
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
+import AppButton from '../../components/AppButton';
 import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
 import { apiForgotPassword } from '../../services/api';
 import { loginStyles as styles } from '../../styles/loginStyles';
@@ -82,21 +84,14 @@ const ForgotPasswordScreen: React.FC = ({ navigation }: any) => {
                         </View>
 
                         {/* ปุ่ม ส่งอีเมล */}
-                        <TouchableOpacity
-                            style={[styles.loginButton, (!email || loading) && { opacity: 0.6 }, { marginTop: 10 }]}
-                            activeOpacity={0.8}
+                        <AppButton
+                            title="ส่งลิงก์รีเซ็ตรหัสผ่าน"
+                            iconRight="paper-plane-outline"
                             onPress={handleResetPassword}
-                            disabled={!email || loading}
-                        >
-                            {loading ? (
-                                <ActivityIndicator color={theme.colors.white} />
-                            ) : (
-                                <>
-                                    <Text style={styles.loginButtonText}>ส่งลิงก์รีเซ็ตรหัสผ่าน</Text>
-                                    <Ionicons name="paper-plane-outline" size={22} color={theme.colors.white} style={{ marginLeft: 10 }} />
-                                </>
-                            )}
-                        </TouchableOpacity>
+                            loading={loading}
+                            disabled={!email}
+                            style={{ marginTop: 10 }}
+                        />
 
                     </View>
 

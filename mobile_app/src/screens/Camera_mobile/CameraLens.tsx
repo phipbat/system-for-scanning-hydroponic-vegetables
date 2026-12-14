@@ -2,11 +2,12 @@
 import React, { useState } from 'react';
 import { View, TouchableOpacity, StatusBar, ActivityIndicator, ScrollView, Image, Alert } from 'react-native';
 import Text from '../../components/CustomText';
+import AppButton from '../../components/AppButton';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import ActionBar from '../../components/ActionBar';
-import { styles } from '../../styles/cameraLensStyles';
+import { cameraLensStyles as styles } from '../../styles/cameraLensStyles';
 import * as ImagePicker from 'expo-image-picker';
 import { theme } from '../../styles/theme';
 import { scale, verticalScale } from '../../utils/responsive';
@@ -129,7 +130,7 @@ const CameraLens: React.FC = ({ navigation }: any) => {
                 style={{ flex: 1, width: '100%' }}
                 contentContainerStyle={{
                     flexGrow: 1,
-                    paddingHorizontal: scale(25),
+                    paddingHorizontal: scale(20),
                     paddingTop: verticalScale(16),
                     paddingBottom: insets.bottom + scale(20),
                 }}
@@ -244,17 +245,13 @@ const CameraLens: React.FC = ({ navigation }: any) => {
                         </View>
 
                         <View style={{ width: '100%', marginTop: verticalScale(15) }}>
-                            <TouchableOpacity
-                                style={[
-                                    styles.introPrimaryButton,
-                                    multiImages.filter(i => i !== null).length === 0 && { opacity: 0.5 }
-                                ]}
+                            <AppButton
+                                title="ให้ AI เริ่มวิเคราะห์ภาพกลุ่ม"
+                                icon="sparkles-outline"
                                 onPress={analyzeMulti}
                                 disabled={multiImages.filter(i => i !== null).length === 0}
-                            >
-                                <MaterialCommunityIcons name="robot-outline" size={24} color="#fff" style={{ marginRight: scale(8) }} />
-                                <Text style={styles.introPrimaryButtonText}>ให้ AI เริ่มวิเคราะห์ภาพกลุ่ม</Text>
-                            </TouchableOpacity>
+                                fullWidth
+                            />
                         </View>
                     </View>
                 )}
@@ -274,7 +271,7 @@ const CameraLens: React.FC = ({ navigation }: any) => {
 const StyleSheet_absoluteFillObject = {
     position: 'absolute' as const,
     top: 0, left: 0, right: 0, bottom: 0,
-    borderRadius: scale(40),
+    borderRadius: scale(31),
 };
 
 export default CameraLens;

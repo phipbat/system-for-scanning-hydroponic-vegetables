@@ -4,7 +4,7 @@ import Text from '../components/CustomText';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 import { theme } from '../styles/theme';
 
 const Tab = createBottomTabNavigator();
@@ -15,6 +15,7 @@ interface TabScreen {
     component: React.ComponentType<any>;
     title: string;
     iconName: string;
+    iconNameInactive?: string; // ใช้เมื่อไอคอนไม่มีเวอร์ชัน -outline
     iconType: 'Ionicons' | 'MaterialCommunityIcons';
     hideTabBar?: boolean;
     isCenterButton?: boolean; // เพิ่ม flag สำหรับปุ่มตรงกลาง
@@ -31,8 +32,8 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
     const bottomPad = Math.max(insets.bottom, Platform.OS === 'android' ? 8 : 0);
 
     return (
-        <View style={[styles.tabBarWrapper, { paddingBottom: bottomPad }]}>
-            <View style={styles.tabBar}>
+        <View style={styles.tabBarWrapper}>
+            <View style={[styles.tabBar, { paddingBottom: bottomPad + verticalScale(4) }]}>
                 {state.routes.map((route: any, index: number) => {
                     const { options } = descriptors[route.key];
                     const screenConfig = options.__screenConfig as TabScreen;
@@ -61,7 +62,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                                 <View style={styles.centerButton}>
                                     <Ionicons
                                         name={screenConfig.iconName as any}
-                                        size={moderateScale(28)}
+                                        size={moderateScale(26)}
                                         color="#ffffff"
                                     />
                                 </View>
@@ -73,9 +74,11 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                     }
 
                     // ปุ่มแท็บปกติ
+                    // ไอคอนบางตัวไม่มีเวอร์ชัน -outline (จะขึ้นเป็น ? แทน)
+                    // ให้ระบุ iconNameInactive เองได้ ถ้าไม่ระบุค่อยเติม -outline ให้อัตโนมัติ
                     const iconName = isFocused
                         ? screenConfig.iconName
-                        : `${screenConfig.iconName}-outline`;
+                        : (screenConfig.iconNameInactive ?? `${screenConfig.iconName}-outline`);
 
                     const IconComponent =
                         screenConfig.iconType === 'MaterialCommunityIcons'
@@ -95,7 +98,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                             ]}>
                                 <IconComponent
                                     name={iconName as any}
-                                    size={moderateScale(22)}
+                                    size={moderateScale(21)}
                                     color={isFocused ? theme.colors.primary : '#B0B8C1'}
                                 />
                             </View>
@@ -144,36 +147,37 @@ export default function CustomBottomTab({ screens, initialRouteName }: CustomBot
 }
 
 const styles = StyleSheet.create({
+    // ยังเว้นขอบซ้ายขวาไว้ ไม่กินเต็มความกว้างจอ
     tabBarWrapper: {
         position: 'absolute',
         bottom: 0,
         left: 0,
         right: 0,
         paddingHorizontal: scale(16),
-        paddingTop: verticalScale(8),
         backgroundColor: 'transparent',
     },
+    // ชนขอบล่างพอดี จึงมนเฉพาะมุมบน ส่วนมุมล่างตัดตรง
     tabBar: {
         flexDirection: 'row',
         backgroundColor: '#ffffff',
-        borderRadius: scale(28),
-        paddingVertical: verticalScale(8),
-        paddingHorizontal: scale(8),
+        borderTopLeftRadius: scale(24),
+        borderTopRightRadius: scale(24),
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+        paddingTop: verticalScale(6),
+        paddingHorizontal: scale(6),
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.1,
-        shadowRadius: 20,
+        shadowOffset: { width: 0, height: -4 }, // เงาทอดขึ้นบน
+        shadowOpacity: 0.08,
+        shadowRadius: 16,
         elevation: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.03)',
-        marginBottom: verticalScale(6),
         alignItems: 'flex-end', // ให้ปุ่มปกติอยู่ชิดล่าง
     },
     tabItem: {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        paddingVertical: verticalScale(4),
+        paddingVertical: verticalScale(2),
     },
     // สไตล์ปุ่มตรงกลาง
     centerTabItem: {
@@ -182,36 +186,37 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     centerButton: {
-        width: scale(56),
-        height: scale(56),
-        borderRadius: scale(28),
+        width: scale(52),
+        height: scale(52),
+        borderRadius: scale(26),
         backgroundColor: theme.colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
-        marginTop: verticalScale(-30), // ดันปุ่มขึ้นไปให้ลอย
+        marginTop: verticalScale(-24), // ดันปุ่มขึ้นไปให้ลอยพ้นแถบ
         shadowColor: theme.colors.primary,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.3,
         shadowRadius: 10,
         elevation: 10,
-        borderWidth: 4,
+        borderWidth: 3,
         borderColor: '#ffffff', // ขอบขาวตัดกับปุ่ม
     },
     iconWrapper: {
-        width: scale(40),
-        height: scale(40),
+        width: scale(34),
+        height: scale(34),
         aspectRatio: 1, // บังคับให้เป็นจัตุรัสเป๊ะๆ
         borderRadius: 999,
         justifyContent: 'center',
         alignItems: 'center',
-        marginBottom: verticalScale(2),
+        marginBottom: verticalScale(1),
         overflow: 'hidden', // กันสีพื้นหลังรั่วออกมาตอนสลับ
     },
     iconWrapperActive: {
-        backgroundColor: '#E8F5E9',
+        // ไม่มีพื้นหลังแล้ว สถานะ active ดูจากสีไอคอนและป้ายที่เป็นเขียวหนาแทน
     },
     tabLabel: {
-        fontSize: moderateScale(10),
+        fontSize: fontScale(10),
+        lineHeight: fontScale(13), // ล็อกไว้ ไม่ให้ lineHeight อัตโนมัติดันแถบให้สูง
         fontWeight: '600',
         letterSpacing: 0.2,
     },

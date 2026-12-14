@@ -1,12 +1,14 @@
 // ไฟล์สำหรับหน้า RegisterScreen (หน้าจอระบบลงทะเบียนผู้ใช้ใหม่)
 import React, { useState } from 'react';
 import {
-    View, TouchableOpacity, SafeAreaView,
+    View, TouchableOpacity,
     ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Alert
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
+import AppButton from '../../components/AppButton';
 import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
 import { apiRegister } from '../../services/api';
 import { loginStyles as styles } from '../../styles/loginStyles';
@@ -182,25 +184,14 @@ const RegisterScreen: React.FC = ({ navigation }: any) => {
                         </View>
 
                         {/* ปุ่ม Register */}
-                        <TouchableOpacity
-                            style={[
-                                styles.loginButton, 
-                                (!name || !email || !password || !confirmPassword || loading) && { opacity: 0.6 },
-                                { marginTop: 15 }
-                            ]}
-                            activeOpacity={0.8}
+                        <AppButton
+                            title="ลงทะเบียน"
+                            iconRight="checkmark-circle-outline"
                             onPress={handleRegister}
-                            disabled={!name || !email || !password || !confirmPassword || loading}
-                        >
-                            {loading ? (
-                                <ActivityIndicator color={theme.colors.white} />
-                            ) : (
-                                <>
-                                    <Text style={styles.loginButtonText}>ลงทะเบียน</Text>
-                                    <Ionicons name="checkmark-circle-outline" size={22} color={theme.colors.white} style={{ marginLeft: 10 }} />
-                                </>
-                            )}
-                        </TouchableOpacity>
+                            loading={loading}
+                            disabled={!name || !email || !password || !confirmPassword}
+                            style={{ marginTop: 15 }}
+                        />
 
                         {/* มีบัญชีอยู่แล้ว */}
                         <View style={[styles.registerContainer]}>

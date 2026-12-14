@@ -4,10 +4,17 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useFonts, Prompt_400Regular, Prompt_500Medium, Prompt_700Bold } from '@expo-google-fonts/prompt';
+import {
+  useFonts,
+  IBMPlexSansThaiLooped_400Regular,
+  IBMPlexSansThaiLooped_500Medium,
+  IBMPlexSansThaiLooped_600SemiBold,
+  IBMPlexSansThaiLooped_700Bold,
+} from '@expo-google-fonts/ibm-plex-sans-thai-looped';
 
 import MainTabs from './navigation/MainTabs';
 import { registerForPushNotificationsAsync, updatePushTokenOnServer } from './services/NotificationService';
+import * as ScreenOrientation from 'expo-screen-orientation';
 
 // Auth
 import LoginScreen from './screens/System_Login/LoginScreen';
@@ -35,14 +42,30 @@ import CameraSettingsScreen from './screens/Profile_sub/CameraSettingsScreen';
 const Stack = createNativeStackNavigator();
 
 export default function App() {
-  const [fontsLoaded] = useFonts({ Prompt_400Regular, Prompt_500Medium, Prompt_700Bold });
+  const [fontsLoaded] = useFonts({
+    IBMPlexSansThaiLooped_400Regular,
+    IBMPlexSansThaiLooped_500Medium,
+    IBMPlexSansThaiLooped_600SemiBold,
+    IBMPlexSansThaiLooped_700Bold,
+  });
+
+  // app.json ปลดล็อกแนวจอไว้เพื่อให้หน้ากล้องหมุนเป็นแนวนอนตอนดูเต็มจอได้
+  // หน้าอื่นจึงต้องล็อกแนวตั้งเองตั้งแต่เปิดแอป ไม่งั้นทุกหน้าจะหมุนตามเครื่อง
+  React.useEffect(() => {
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+  }, []);
 
   React.useEffect(() => {
     // ลงทะเบียนรับ Push Notifications ทันทีที่แอปเปิด
     const setupNotifications = async () => {
-      const token = await registerForPushNotificationsAsync();
-      if (token) {
-        await updatePushTokenOnServer(token);
+      // ห้ามให้เรื่องแจ้งเตือนทำแอปพังทั้งตัว โดยเฉพาะใน Expo Go ที่ไม่รองรับแล้ว
+      try {
+        const token = await registerForPushNotificationsAsync();
+        if (token) {
+          await updatePushTokenOnServer(token);
+        }
+      } catch (error) {
+        console.log('ตั้งค่าการแจ้งเตือนไม่สำเร็จ แอปทำงานต่อได้ปกติ:', error);
       }
     };
     
@@ -86,7 +109,7 @@ export default function App() {
           <Stack.Screen name="CameraSettings" component={CameraSettingsScreen} />
         </Stack.Navigator>
       </NavigationContainer>
-      <StatusBar style="dark" backgroundColor="transparent" translucent />
+      <StatusBar style="dark" />
     </SafeAreaProvider>
   );
 }

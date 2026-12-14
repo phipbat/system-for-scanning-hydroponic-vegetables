@@ -1,21 +1,65 @@
-import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import Constants from 'expo-constants';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 import { API_BASE_URL } from './api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+// Expo Go ตัดฟีเจอร์ Push Notification (remote) ออกตั้งแต่ SDK 53
+// ต้องใช้ Development Build เท่านั้น → เช็คไว้เพื่อไม่ให้เรียกแล้ว error เปล่าๆ
+export const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+/**
+ * โหลด expo-notifications แบบ lazy
+ *
+ * แค่ `import 'expo-notifications'` เฉยๆ ก็พังใน Expo Go แล้ว
+ * เพราะข้างในมีโมดูล DevicePushTokenAutoRegistration.fx ที่เรียก addPushTokenListener
+ * ตั้งแต่ตอนโหลดไฟล์ ซึ่ง Expo Go ตั้งแต่ SDK 53 จะโยน error ทันที
+ * แอปเลยดับตั้งแต่ยังไม่ขึ้นจอ ("runtime not ready") ต้องเลี่ยงไม่ให้ import เลย
+ */
+let notifications: typeof import('expo-notifications') | null = null;
+
+const getNotifications = () => {
+  if (isExpoGo) return null;
+  if (!notifications) {
+    try {
+      notifications = require('expo-notifications');
+    } catch (error) {
+      console.log('โหลดโมดูลแจ้งเตือนไม่ได้:', error);
+      return null;
+    }
+  }
+  return notifications;
+};
+
+const setupHandler = () => {
+  const api = getNotifications();
+  if (!api) return;
+  try {
+    api.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    });
+  } catch (error) {
+    console.log('ตั้งค่าการแจ้งเตือนไม่สำเร็จ ข้ามไปก่อน:', error);
+  }
+};
+
+setupHandler();
+
+// ดึง EAS projectId (ได้มาหลังรัน `eas init`) — ถ้าไม่มีจะขอ Push Token ไม่ได้
+const getProjectId = (): string | undefined =>
+  (Constants.expoConfig as any)?.extra?.eas?.projectId ?? (Constants as any)?.easConfig?.projectId;
 
 export const registerForPushNotificationsAsync = async () => {
-
-  let token;
+  const Notifications = getNotifications();
+  if (!Notifications) {
+    console.log('ข้ามการตั้งค่าแจ้งเตือน: Expo Go ไม่รองรับแล้ว ให้ใช้ Development Build');
+    return;
+  }
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
@@ -26,31 +70,35 @@ export const registerForPushNotificationsAsync = async () => {
     });
   }
 
-  if (Device.isDevice) {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-    if (finalStatus !== 'granted') {
-      console.log('Failed to get push token for push notification!');
-      return;
-    }
-
-    const projectId = Constants?.expoConfig?.extra?.eas?.projectId || Constants?.easConfig?.projectId;
-
-    try {
-      token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-      console.log('Expo Push Token ในเครื่องคือ:', token);
-    } catch (e) {
-      console.log('ยังไม่สามารถรับ Token ได้:', e);
-    }
-  } else {
-    console.log('Must use physical device for Push Notifications');
+  if (!Device.isDevice) {
+    console.log('Push Notification ต้องใช้เครื่องจริงเท่านั้น (Emulator ไม่รองรับ)');
+    return;
   }
 
-  return token;
+  const projectId = getProjectId();
+  if (!projectId) {
+    console.log('ข้ามการขอ Push Token: ยังไม่มี EAS projectId ใน app.json — ให้รัน `eas init` ก่อน');
+    return;
+  }
+
+  const { status: existingStatus } = await Notifications.getPermissionsAsync();
+  let finalStatus = existingStatus;
+  if (existingStatus !== 'granted') {
+    const { status } = await Notifications.requestPermissionsAsync();
+    finalStatus = status;
+  }
+  if (finalStatus !== 'granted') {
+    console.log('ผู้ใช้ไม่อนุญาตให้ส่งการแจ้งเตือน');
+    return;
+  }
+
+  try {
+    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+    console.log('Expo Push Token ในเครื่องคือ:', token);
+    return token;
+  } catch (e) {
+    console.log('ยังไม่สามารถรับ Token ได้:', e);
+  }
 };
 
 /**

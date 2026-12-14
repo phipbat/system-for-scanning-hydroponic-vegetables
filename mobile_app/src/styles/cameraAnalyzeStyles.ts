@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { theme } from './theme';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 
-export const styles = StyleSheet.create({
+export const cameraAnalyzeStyles = StyleSheet.create({
 
     // ── Layout ──
     screen: {
@@ -10,45 +10,17 @@ export const styles = StyleSheet.create({
         backgroundColor: theme.colors.background,
     },
     scrollContent: {
-        paddingHorizontal: scale(18),
+        paddingHorizontal: scale(14),
         paddingTop: verticalScale(8),
     },
 
     // ── Header ──
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: scale(8),
-        paddingVertical: verticalScale(10),
-        backgroundColor: theme.colors.background,
-    },
-    headerBack: {
-        width: scale(44),
-        height: scale(44),
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderRadius: scale(22),
-    },
-    headerCenter: {
-        flex: 1,
-        alignItems: 'center',
-    },
-    headerTitle: {
-        fontSize: moderateScale(17),
-        fontWeight: 'bold',
-        color: '#1a1a2e',
-    },
-    headerSub: {
-        fontSize: moderateScale(11),
-        color: theme.colors.primary,
-        marginTop: verticalScale(1),
-    },
 
     // ── Image Card ──
     imageCard: {
         width: '100%',
-        aspectRatio: 4 / 3,
-        borderRadius: scale(20),
+        aspectRatio: 16 / 11,
+        borderRadius: scale(14),
         overflow: 'hidden',
         backgroundColor: '#111',
         marginBottom: verticalScale(14),
@@ -58,7 +30,7 @@ export const styles = StyleSheet.create({
         height: '100%',
     },
     imageAnalyzingOverlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: 'rgba(0,0,0,0.45)',
         justifyContent: 'center',
         alignItems: 'center',
@@ -66,15 +38,15 @@ export const styles = StyleSheet.create({
     },
     scanPulse: {
         position: 'absolute',
-        width: scale(160),
-        height: scale(160),
-        borderRadius: scale(80),
+        width: scale(125),
+        height: scale(125),
+        borderRadius: scale(62),
         borderWidth: 2,
         borderColor: 'rgba(255,255,255,0.3)',
     },
     scanText: {
         color: '#fff',
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         fontWeight: '600',
         marginTop: verticalScale(8),
     },
@@ -85,14 +57,14 @@ export const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: 'rgba(0,0,0,0.55)',
-        borderRadius: scale(20),
+        borderRadius: scale(16),
         paddingHorizontal: scale(10),
         paddingVertical: verticalScale(4),
         gap: scale(4),
     },
     imageBadgeText: {
         color: '#fff',
-        fontSize: moderateScale(11),
+        fontSize: fontScale(11),
         fontWeight: '600',
     },
 
@@ -109,8 +81,8 @@ export const styles = StyleSheet.create({
         position: 'relative',
     },
     thumbImg: {
-        width: scale(64),
-        height: scale(64),
+        width: scale(50),
+        height: scale(50),
         borderRadius: scale(12),
         borderWidth: 2,
         borderColor: theme.colors.primary,
@@ -127,8 +99,8 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
     },
     thumbAdd: {
-        width: scale(64),
-        height: scale(64),
+        width: scale(50),
+        height: scale(50),
         borderRadius: scale(12),
         backgroundColor: theme.colors.primaryLight,
         borderWidth: 1.5,
@@ -139,48 +111,85 @@ export const styles = StyleSheet.create({
     },
     thumbAddText: {
         color: theme.colors.primary,
-        fontSize: moderateScale(10),
+        fontSize: fontScale(10),
         fontWeight: '600',
         marginTop: verticalScale(1),
     },
-    analyzeBtn: {
-        width: '100%',
-        height: verticalScale(54),
-        borderRadius: scale(16),
-        overflow: 'hidden',
-        shadowColor: theme.colors.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 5,
-    },
-    analyzeBtnGradient: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: scale(8),
-    },
-    analyzeBtnText: {
-        color: '#fff',
-        fontSize: moderateScale(16),
-        fontWeight: 'bold',
-    },
 
     // ── Loading box ──
+    // แถบความคืบหน้าตอนวิเคราะห์
+    progressHead: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        width: '100%',
+        marginBottom: verticalScale(8),
+    },
+    progressPct: {
+        fontSize: fontScale(13),
+        fontWeight: 'bold',
+        color: '#1A1A2E',
+    },
+    progressTrack: {
+        width: '100%',
+        height: verticalScale(4),
+        borderRadius: scale(2),
+        backgroundColor: '#EDF0F3',
+        overflow: 'hidden',
+    },
+    progressFill: {
+        height: '100%',
+        borderRadius: scale(2),
+        backgroundColor: '#1A1A2E',
+    },
+    detailCard: {
+        backgroundColor: '#ffffff',
+        borderRadius: scale(14),
+        padding: scale(14),
+        marginBottom: verticalScale(12),
+        gap: verticalScale(7),
+        elevation: 3,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 10,
+    },
+    countChip: {
+        marginLeft: 'auto',
+        fontSize: fontScale(10),
+        color: '#94A3B8',
+    },
+    stepNumber: {
+        width: scale(16),
+        fontSize: fontScale(10.5),
+        fontWeight: 'bold',
+        color: '#94A3B8',
+        marginTop: verticalScale(1),
+    },
+    chartCard: {
+        backgroundColor: '#ffffff',
+        borderRadius: scale(14),
+        padding: scale(12),
+        marginBottom: verticalScale(12),
+        elevation: 3,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 10,
+    },
     loadingBox: {
         alignItems: 'center',
-        paddingVertical: verticalScale(32),
+        paddingVertical: verticalScale(25),
         gap: verticalScale(8),
     },
     loadingTitle: {
-        fontSize: moderateScale(16),
+        fontSize: fontScale(13.5),
         fontWeight: 'bold',
         color: '#1a1a2e',
         marginTop: verticalScale(6),
     },
     loadingSub: {
-        fontSize: moderateScale(13),
+        fontSize: fontScale(13),
         color: '#888',
     },
 
@@ -194,31 +203,22 @@ export const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: theme.colors.primaryLight,
-        borderRadius: scale(18),
+        borderRadius: scale(14),
         padding: scale(14),
         borderWidth: 1,
         borderColor: '#C8E6C9',
-    },
-    summaryIconBox: {
-        width: scale(42),
-        height: scale(42),
-        borderRadius: scale(13),
-        backgroundColor: theme.colors.primary,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: scale(12),
     },
     summaryInfo: {
         flex: 1,
     },
     plantName: {
-        fontSize: moderateScale(16),
+        fontSize: fontScale(13.5),
         fontWeight: 'bold',
         color: theme.colors.primaryDark,
         marginBottom: verticalScale(3),
     },
     confidenceText: {
-        fontSize: moderateScale(11),
+        fontSize: fontScale(11),
         color: theme.colors.primary,
         fontWeight: '600',
     },
@@ -231,44 +231,171 @@ export const styles = StyleSheet.create({
         borderRadius: scale(10),
     },
     healthBadgeText: {
-        fontSize: moderateScale(11),
+        fontSize: fontScale(11),
         fontWeight: 'bold',
     },
 
     // Stats
-    statsScroll: {
-        gap: scale(10),
-        paddingRight: scale(4),
+    /* ── ตารางรูปในการ์ดหลัก แสดงครบทุกจุดที่ถ่าย ── */
+    imageGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        width: '100%',
+        height: '100%',
     },
-    statCard: {
-        width: scale(74),
-        backgroundColor: '#fff',
-        borderRadius: scale(14),
-        paddingVertical: verticalScale(12),
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#EEEEEE',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
-        elevation: 1,
+    imageGridCell: {
+        position: 'relative',
+        // เส้นคั่นบางๆ ระหว่างรูป ไม่ให้ภาพสองใบกลืนกันจนดูเป็นรูปเดียว
+        borderWidth: 0.5,
+        borderColor: 'rgba(255,255,255,0.35)',
     },
-    statValue: {
-        fontSize: moderateScale(20),
+    imageGridHalf: {
+        width: '50%',
+        height: '100%',
+    },
+    imageGridQuarter: {
+        width: '50%',
+        height: '50%',
+    },
+    imageGridWide: {
+        width: '100%',
+        height: '50%',
+    },
+    imageGridTag: {
+        position: 'absolute',
+        left: scale(6),
+        top: verticalScale(6),
+        paddingHorizontal: scale(6),
+        paddingVertical: verticalScale(2),
+        borderRadius: scale(8),
+        backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    },
+    imageGridTagText: {
+        fontSize: fontScale(9),
         fontWeight: 'bold',
-        color: '#1a1a2e',
+        color: '#ffffff',
     },
-    statUnit: {
-        fontSize: moderateScale(10),
-        color: theme.colors.primary,
+
+    /* ── ป้ายจุดที่ถ่าย และเมนูเลือกแหล่งรูป ── */
+    thumbSpot: {
+        position: 'absolute',
+        // เว้นจากขอบ 2 พอดีความหนาเส้นขอบรูปย่อ แถบจะได้ไม่ทับขอบเขียว
+        left: 2,
+        right: 2,
+        bottom: 2,
+        borderBottomLeftRadius: scale(10),
+        borderBottomRightRadius: scale(10),
+        paddingVertical: verticalScale(2),
+        backgroundColor: 'rgba(15, 23, 42, 0.62)',
+        alignItems: 'center',
+    },
+    thumbSpotText: {
+        fontSize: fontScale(8.5),
+        fontWeight: 'bold',
+        color: '#ffffff',
+    },
+    spotHint: {
+        fontSize: fontScale(10),
+        color: '#94A3B8',
+        marginTop: verticalScale(8),
+        lineHeight: verticalScale(15),
+    },
+    sourceOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(15, 23, 42, 0.4)',
+        justifyContent: 'flex-end',
+    },
+    sourceSheet: {
+        backgroundColor: '#fff',
+        borderTopLeftRadius: scale(32),
+        borderTopRightRadius: scale(32),
+        padding: scale(19),
+        paddingBottom: verticalScale(31),
+    },
+    sourceTitle: {
+        fontSize: fontScale(15.5),
+        fontWeight: 'bold',
+        color: '#1E293B',
+        textAlign: 'center',
+        marginBottom: verticalScale(24),
+    },
+    sourceGrid: {
+        flexDirection: 'row',
+        justifyContent: 'space-around',
+    },
+    sourceItem: {
+        alignItems: 'center',
+        gap: verticalScale(8),
+        paddingHorizontal: scale(20),
+    },
+    sourceLabel: {
+        fontSize: fontScale(12),
+        color: '#475569',
         fontWeight: '600',
-        marginTop: verticalScale(1),
     },
-    statLabel: {
-        fontSize: moderateScale(10),
-        color: '#999',
-        marginTop: verticalScale(3),
+
+    // เว้นจากแถวกล่องตัวเลขด้านบน แล้วขีดเส้นคั่นบางๆ
+    metricBarsBox: {
+        marginTop: verticalScale(14),
+        paddingTop: verticalScale(12),
+        borderTopWidth: 1,
+        borderTopColor: '#F1F5F9',
+    },
+
+    /* ── แถวเลือกแปลงก่อนวิเคราะห์ ── */
+    plantRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(10),
+        marginTop: verticalScale(14),
+        paddingVertical: verticalScale(10),
+        paddingHorizontal: scale(12),
+        borderRadius: scale(12),
+        backgroundColor: '#F8FAFC',
+    },
+    plantRowBody: {
+        flex: 1,
+    },
+    plantRowLabel: {
+        fontSize: fontScale(10),
+        color: '#94A3B8',
+        fontWeight: '700',
+    },
+    plantRowValue: {
+        fontSize: fontScale(12.5),
+        fontWeight: 'bold',
+        color: '#1A1A2E',
+        marginTop: verticalScale(2),
+    },
+    plantRowAction: {
+        fontSize: fontScale(11.5),
+        fontWeight: 'bold',
+        color: theme.colors.primary,
+    },
+    plantChip: {
+        alignSelf: 'flex-start',
+        marginTop: verticalScale(10),
+        paddingHorizontal: scale(10),
+        paddingVertical: verticalScale(5),
+        borderRadius: scale(10),
+        backgroundColor: '#F1F5F9',
+    },
+    plantChipText: {
+        fontSize: fontScale(10.5),
+        fontWeight: 'bold',
+        color: '#475569',
+    },
+
+    measureHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(6),
+        marginBottom: verticalScale(16),
+    },
+    measureTitle: {
+        fontSize: fontScale(14),
+        fontWeight: 'bold',
+        color: '#1A1A2E',
     },
 
     // Analysis Section
@@ -278,7 +405,7 @@ export const styles = StyleSheet.create({
         gap: scale(6),
     },
     sectionTitle: {
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         fontWeight: 'bold',
         color: '#1A1A2E',
     },
@@ -293,7 +420,7 @@ export const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: theme.colors.primary,
+        backgroundColor: '#E8F5E9',
         borderRadius: scale(14),
         height: verticalScale(52),
         gap: scale(8),
@@ -304,8 +431,8 @@ export const styles = StyleSheet.create({
         elevation: 4,
     },
     chatBtnText: {
-        color: '#fff',
-        fontSize: moderateScale(15),
+        color: '#1B5E20',
+        fontSize: fontScale(15),
         fontWeight: 'bold',
     },
     bottomActions: {
@@ -327,7 +454,7 @@ export const styles = StyleSheet.create({
     resetBtnText: {
         color: '#555',
         fontWeight: '600',
-        fontSize: moderateScale(13),
+        fontSize: fontScale(13),
     },
     homeBtn: {
         flex: 1,
@@ -342,7 +469,7 @@ export const styles = StyleSheet.create({
     homeBtnText: {
         color: '#555',
         fontWeight: '600',
-        fontSize: moderateScale(13),
+        fontSize: fontScale(13),
     },
 
     // ── Info Cards (ปัญหา + วิธีแก้) ──
@@ -357,16 +484,6 @@ export const styles = StyleSheet.create({
         gap: verticalScale(6),
         minHeight: verticalScale(120),
     },
-    infoCardWarn: {
-        backgroundColor: '#fff8f1',
-        borderWidth: 1,
-        borderColor: '#fed7aa',
-    },
-    infoCardGreen: {
-        backgroundColor: theme.colors.primaryLight,
-        borderWidth: 1,
-        borderColor: '#C8E6C9',
-    },
     infoCardHeader: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -374,11 +491,12 @@ export const styles = StyleSheet.create({
         marginBottom: verticalScale(2),
     },
     infoCardTitle: {
-        fontSize: moderateScale(11),
+        fontSize: fontScale(11),
         fontWeight: 'bold',
+        color: '#1A1A2E',
     },
     infoProblemText: {
-        fontSize: moderateScale(11),
+        fontSize: fontScale(11),
         color: '#78350f',
         fontWeight: '600',
         marginBottom: verticalScale(2),
@@ -389,28 +507,28 @@ export const styles = StyleSheet.create({
         gap: scale(5),
     },
     infoDot: {
-        width: scale(5),
-        height: scale(5),
-        borderRadius: scale(3),
-        marginTop: verticalScale(5),
-        flexShrink: 0,
+        width: scale(4),
+        height: scale(4),
+        borderRadius: scale(2),
+        backgroundColor: '#94A3B8',
+        marginTop: verticalScale(6),
     },
     infoBulletText: {
         flex: 1,
-        fontSize: moderateScale(10),
+        fontSize: fontScale(10),
         color: '#374151',
         lineHeight: verticalScale(16),
     },
 
     // ── Markdown (fallback) ──
     mdBase: {
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         lineHeight: verticalScale(22),
         color: '#374151',
     },
     mdHeader: {
         fontWeight: 'bold',
-        fontSize: moderateScale(15),
+        fontSize: fontScale(15),
         marginTop: verticalScale(10),
         marginBottom: verticalScale(2),
         color: '#111827',

@@ -1,184 +1,243 @@
 import { StyleSheet } from 'react-native';
+import { scale, verticalScale, fontScale } from '../utils/responsive';
 import { theme } from './theme';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
 
+// สไตล์ของหน้า MonitorLiveScreen.tsx (ย้ายออกมาจากไฟล์หน้าจอ ค่าทั้งหมดคงเดิม)
 export const cameraStyles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: theme.colors.background,
+    container: { flex: 1, backgroundColor: '#ffffff' },
+
+    // Camera List
+    addBtn: { width: scale(38), height: scale(38), borderRadius: scale(19), justifyContent: 'center', alignItems: 'center' },
+    emptyBox: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: scale(10) },
+    emptyTitle: { fontSize: fontScale(15.5), color: '#999', fontWeight: 'bold' },
+    emptySubtitle: { fontSize: fontScale(14), color: '#bbb' },
+    cameraCard: { backgroundColor: '#fff', borderRadius: scale(14), padding: scale(14), flexDirection: 'row', alignItems: 'center', marginBottom: scale(12), elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 4 },
+    thumbBox: { width: scale(47), height: scale(47), borderRadius: scale(12), backgroundColor: '#f0f0f0', marginRight: scale(14), overflow: 'hidden', position: 'relative' },
+    thumb: { width: '100%', height: '100%' },
+    statusDot: { position: 'absolute', bottom: scale(4), right: scale(4), width: scale(10), height: scale(10), borderRadius: scale(5), borderWidth: 2, borderColor: '#fff' },
+    cardName: { fontSize: fontScale(13.5), fontWeight: 'bold', color: '#1a1a2e', marginBottom: scale(3) },
+    cardStatus: { fontSize: fontScale(12), fontWeight: '600' },
+    trashBtn: { padding: scale(8) },
+
+    // Modal
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+    modalBox: { backgroundColor: '#fff', borderTopLeftRadius: scale(24), borderTopRightRadius: scale(24), padding: scale(19), paddingBottom: scale(31) },
+    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: scale(20) },
+    modalTitle: { fontSize: fontScale(15.5), fontWeight: 'bold', color: '#1a1a2e' },
+    input: { borderWidth: 1, borderColor: '#E2E8F0', borderRadius: scale(12), padding: scale(13), fontSize: fontScale(14), marginBottom: scale(14), backgroundColor: '#F8FAFC' },
+    modalBtns: { flexDirection: 'row', gap: scale(10), marginTop: scale(4) },
+    cancelBtn: { flex: 1, padding: scale(13), borderRadius: scale(12), borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center' },
+    saveBtn: { flex: 1, padding: scale(13), borderRadius: scale(12), backgroundColor: theme.colors.primary, alignItems: 'center' },
+
+    // Live View
+    iconBtn: { width: scale(36), height: scale(36), borderRadius: scale(18), justifyContent: 'center', alignItems: 'center' },
+    videoBox: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000', overflow: 'hidden' },
+    videoLoading: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000' },
+    loadingText: { color: '#fff', marginTop: scale(10), fontSize: fontScale(13), opacity: 0.7 },
+    statusBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: scale(16), paddingVertical: scale(10), backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+    liveIndicator: { flexDirection: 'row', alignItems: 'center', gap: scale(6), backgroundColor: '#FEE2E2', paddingHorizontal: scale(10), paddingVertical: scale(4), borderRadius: scale(16) },
+    liveDot: { width: scale(7), height: scale(7), borderRadius: scale(4), backgroundColor: '#EF4444' },
+    liveText: { fontSize: fontScale(11), fontWeight: 'bold', color: '#EF4444' },
+    cameraNameText: { fontSize: fontScale(13), fontWeight: 'bold', color: '#64748B' },
+
+    // History
+    historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: scale(16), paddingVertical: scale(14) },
+    historyTitle: { fontSize: fontScale(13.5), fontWeight: 'bold', color: '#1a1a2e' },
+    historyCard: { marginHorizontal: scale(16), backgroundColor: '#fff', borderRadius: scale(14), padding: scale(13), marginBottom: scale(10), elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
+    historyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: scale(8) },
+    historyDate: { fontSize: fontScale(11), color: '#94A3B8' },
+    statusBadge: { paddingHorizontal: scale(8), paddingVertical: scale(3), borderRadius: scale(16) },
+    historyImg: { width: '100%', height: verticalScale(110), borderRadius: scale(10), marginBottom: scale(8) },
+    historyDesc: { fontSize: fontScale(12), color: '#475569', lineHeight: 18 },
+    emptyHistory: { alignItems: 'center', paddingVertical: scale(23) },
+
+    /* ── แผ่นตั้งเวลาวิเคราะห์อัตโนมัติ ── */
+    scheduleSheet: {
+        backgroundColor: '#fff',
+        borderTopLeftRadius: scale(24),
+        borderTopRightRadius: scale(24),
+        padding: scale(20),
+        paddingBottom: verticalScale(28),
+        marginTop: 'auto',
     },
-    header: {
-        padding: scale(24),
-        paddingTop: scale(32),
-        alignItems: 'center',
-        backgroundColor: theme.colors.primaryLight,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border,
-    },
-    title: {
-        fontSize: moderateScale(20),
+    scheduleTitle: {
+        fontSize: fontScale(15.5),
         fontWeight: 'bold',
-        color: theme.colors.text,
+        color: '#1A1A2E',
     },
-    content: {
-        flex: 1,
-        padding: scale(16),
-    },
-    sectionTitle: {
-        fontSize: moderateScale(16),
-        fontWeight: 'bold',
-        color: theme.colors.text,
-        marginBottom: verticalScale(8),
-        marginTop: verticalScale(16),
-    },
-    mediaContainer: {
-        width: '100%',
-        aspectRatio: 16 / 9,
-        backgroundColor: theme.colors.black,
-        borderRadius: scale(8),
-        overflow: 'hidden',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    image: {
-        width: '100%',
-        height: '100%',
-        resizeMode: 'contain',
-    },
-    video: {
-        width: '100%',
-        height: '100%',
-    },
-    buttonRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        marginTop: verticalScale(24),
-    },
-    button: {
-        backgroundColor: theme.colors.primary,
-        padding: scale(16),
-        borderRadius: scale(8),
-        alignItems: 'center',
-        flex: 1,
-        marginHorizontal: scale(4),
-    },
-    buttonText: {
-        color: theme.colors.white,
-        fontWeight: 'bold',
-        fontSize: moderateScale(14),
-    },
-    errorText: {
-        color: theme.colors.danger,
+    scheduleSubtitle: {
+        fontSize: fontScale(11.5),
+        color: '#64748B',
+        lineHeight: fontScale(17),
         marginTop: verticalScale(4),
-        fontSize: moderateScale(14),
+        marginBottom: verticalScale(14),
+    },
+    scheduleRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(10),
+        paddingVertical: verticalScale(11),
+        paddingHorizontal: scale(13),
+        borderRadius: scale(12),
+        backgroundColor: '#F8FAFC',
+        marginBottom: verticalScale(7),
+    },
+    scheduleLabel: {
+        fontSize: fontScale(13),
+        fontWeight: '700',
+        color: '#334155',
+    },
+    scheduleHint: {
+        fontSize: fontScale(10.5),
+        color: '#94A3B8',
+        marginTop: 2,
+    },
+
+    /* ── ช่องกรอกช่วงเวลาเอง ── */
+    customBox: {
+        backgroundColor: '#F8FAFC',
+        borderRadius: scale(12),
+        padding: scale(13),
+        marginTop: verticalScale(2),
+        marginBottom: verticalScale(7),
+    },
+    // วางวงล้อชั่วโมงกับนาทีคู่กัน กว้างเท่ากัน
+    customFieldRow: {
+        flexDirection: 'row',
+        gap: scale(10),
+        backgroundColor: '#fff',
+        borderRadius: scale(12),
+        paddingHorizontal: scale(6),
+    },
+    customPreview: {
+        fontSize: fontScale(11),
+        color: '#64748B',
+        textAlign: 'center',
+        marginTop: verticalScale(9),
+    },
+
+    /* ── เวลาที่ตั้งไว้ ── */
+    timeChipWrap: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: scale(7),
+        marginBottom: verticalScale(10),
+    },
+    timeChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(6),
+        backgroundColor: '#E8F5E9',
+        borderRadius: scale(10),
+        paddingLeft: scale(11),
+        paddingRight: scale(8),
+        paddingVertical: verticalScale(7),
+    },
+    timeChipText: {
+        fontSize: fontScale(12.5),
+        fontWeight: 'bold',
+        color: '#1B5E20',
+    },
+    timeEmpty: {
+        fontSize: fontScale(11.5),
+        color: '#94A3B8',
+        textAlign: 'center',
+        paddingVertical: verticalScale(14),
+    },
+    timeColon: {
+        alignSelf: 'center',
+        fontSize: fontScale(19),
+        fontWeight: 'bold',
+        color: '#1A1A2E',
+    },
+
+    /* ── แถบควบคุมกล้อง 5 ปุ่ม ── */
+    controlBar: {
+        flexDirection: 'row',
+        gap: scale(6),
+        paddingHorizontal: scale(16),
+        marginTop: verticalScale(14),
+        marginBottom: verticalScale(4),
+    },
+    controlBtn: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: verticalScale(4),
+        paddingVertical: verticalScale(10),
+        paddingHorizontal: scale(2),
+        borderRadius: scale(12),
+        backgroundColor: '#F8FAFC',
+    },
+    controlBtnActive: {
+        backgroundColor: '#E8F5E9',
+    },
+    controlLabel: {
+        // จอแคบข้อความจะย่อลงเองแทนที่จะดันปุ่มข้างๆ
+        maxWidth: '100%',
+        fontSize: fontScale(9),
+        fontWeight: '700',
+        color: '#64748B',
         textAlign: 'center',
     },
-    placeholderText: {
-        color: theme.colors.white,
-        fontSize: moderateScale(14),
+    controlLabelActive: {
+        color: '#1B5E20',
     },
 
-    // ── Camera Card List ──
-    cameraList: {
-        marginBottom: verticalScale(24),
-    },
-    cameraCard: {
-        width: scale(140),
-        height: verticalScale(100),
-        backgroundColor: theme.colors.white,
-        borderRadius: scale(12),
-        padding: scale(10),
-        marginRight: scale(12),
-        borderWidth: 2,
-        borderColor: 'transparent',
-        justifyContent: 'space-between',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
-    },
-    cameraCardActive: {
-        borderColor: theme.colors.primary,
-        backgroundColor: theme.colors.primaryLight,
-    },
-    cameraCardTitle: {
-        fontSize: moderateScale(14),
-        fontWeight: 'bold',
-        color: theme.colors.text,
-    },
-    cameraCardStatus: {
-        fontSize: moderateScale(11),
-        color: theme.colors.textSecondary,
-    },
-    addCard: {
-        width: scale(100),
-        height: verticalScale(100),
-        backgroundColor: 'rgba(46, 125, 50, 0.1)',
-        borderRadius: scale(12),
-        borderStyle: 'dashed',
-        borderWidth: 2,
-        borderColor: theme.colors.primary,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    addCardText: {
-        color: theme.colors.primary,
-        fontSize: moderateScale(12),
-        fontWeight: 'bold',
-        marginTop: verticalScale(4),
-    },
-
-    // ── Modal ──
-    modalOverlay: {
+    /* ── โหมดเต็มจอ ── */
+    fullscreenBox: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'center',
-        padding: scale(20),
+        backgroundColor: '#000',
     },
-    modalContent: {
-        backgroundColor: theme.colors.white,
-        borderRadius: scale(20),
-        padding: scale(25),
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 5 },
-        shadowOpacity: 0.25,
-        shadowRadius: 10,
-        elevation: 10,
+    fullscreenWeb: {
+        flex: 1,
+        backgroundColor: '#000',
     },
-    modalTitle: {
-        fontSize: moderateScale(20),
-        fontWeight: 'bold',
-        marginBottom: verticalScale(20),
-        color: theme.colors.text,
-    },
-    inputGroup: {
-        marginBottom: verticalScale(15),
-    },
-    inputLabel: {
-        fontSize: moderateScale(14),
-        fontWeight: '600',
-        color: theme.colors.textSecondary,
-        marginBottom: verticalScale(8),
-    },
-    input: {
-        backgroundColor: '#F5F7FA',
-        borderRadius: scale(12),
-        padding: scale(12),
-        fontSize: moderateScale(14),
-        color: theme.colors.text,
-        borderWidth: 1,
-        borderColor: '#E1E8F0',
-    },
-    modalActions: {
+    // ป้าย LIVE ชิดซ้ายบน กันชนแถบปุ่มด้วยการจำกัดขอบขวาไว้
+    fullscreenTop: {
+        position: 'absolute',
+        top: scale(12),
+        left: scale(16),
+        right: scale(96),
         flexDirection: 'row',
-        justifyContent: 'flex-end',
-        marginTop: verticalScale(20),
+        alignItems: 'center',
         gap: scale(10),
     },
-    modalButton: {
-        paddingVertical: verticalScale(10),
-        paddingHorizontal: scale(20),
-        borderRadius: scale(10),
+    fullscreenName: {
+        flexShrink: 1,
+        fontSize: fontScale(12),
+        fontWeight: 'bold',
+        color: '#fff',
+    },
+    // แถบปุ่มเป็นแถวเดียวชิดขอบล่าง แนวนอนมีที่กว้างอยู่แล้ว ไม่ต้องเรียงลงมาให้ชนป้ายบน
+    fullscreenTools: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: scale(12),
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: scale(8),
+        paddingHorizontal: scale(16),
+    },
+    fullscreenBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: scale(5),
+        minWidth: scale(64),
+        paddingHorizontal: scale(11),
+        paddingVertical: scale(7),
+        borderRadius: scale(20),
+        backgroundColor: 'rgba(0,0,0,0.6)',
+    },
+    fullscreenClose: {
+        backgroundColor: 'rgba(220,38,38,0.7)',
+    },
+    fullscreenBtnText: {
+        fontSize: fontScale(9.5),
+        fontWeight: '700',
+        color: '#fff',
     },
 });

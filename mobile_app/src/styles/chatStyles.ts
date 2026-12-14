@@ -1,21 +1,18 @@
 import { StyleSheet } from 'react-native';
 import { theme } from './theme';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 
-export const styles = StyleSheet.create({
+export const chatStyles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#ffffff',
     },
     headerRightAction: {
-        width: scale(40),
-        height: scale(40),
+        width: scale(31),
+        height: scale(31),
         justifyContent: 'center',
         alignItems: 'center',
-        borderRadius: scale(20),
-        backgroundColor: '#F5F7FA',
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.05)',
+        borderRadius: scale(16),
     },
     keyboardAvoid: {
         flex: 1,
@@ -23,7 +20,7 @@ export const styles = StyleSheet.create({
     listContent: {
         paddingHorizontal: scale(16),
         paddingTop: verticalScale(16),
-        paddingBottom: verticalScale(20),
+        paddingBottom: verticalScale(16),
     },
     messageWrapper: {
         flexDirection: 'row',
@@ -37,9 +34,9 @@ export const styles = StyleSheet.create({
         justifyContent: 'flex-start',
     },
     botAvatar: {
-        width: scale(32),
-        height: scale(32),
-        borderRadius: scale(16),
+        width: scale(26),
+        height: scale(26),
+        borderRadius: scale(13),
         backgroundColor: theme.colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
@@ -47,10 +44,10 @@ export const styles = StyleSheet.create({
         marginBottom: verticalScale(2),
     },
     messageBubble: {
-        maxWidth: '78%',
-        paddingHorizontal: scale(16),
-        paddingVertical: verticalScale(12),
-        borderRadius: scale(22),
+        maxWidth: '80%',
+        paddingHorizontal: scale(12),
+        paddingVertical: verticalScale(8),
+        borderRadius: scale(14),
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
@@ -66,33 +63,18 @@ export const styles = StyleSheet.create({
         borderBottomLeftRadius: 4,
     },
     messageText: {
-        fontSize: moderateScale(15),
-        lineHeight: verticalScale(22),
+        fontSize: fontScale(13),
+        lineHeight: verticalScale(19),
     },
     userText: {
         color: '#ffffff',
     },
-    botText: {
-        color: '#1a1a2e',
-    },
     chatImage: {
-        width: scale(220),
-        height: scale(160),
+        width: scale(172),
+        height: scale(125),
         borderRadius: scale(12),
         marginBottom: verticalScale(10),
         backgroundColor: '#f1f5f9',
-    },
-    loadingContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: scale(24),
-        paddingBottom: verticalScale(16),
-    },
-    loadingText: {
-        marginLeft: scale(8),
-        color: theme.colors.primary,
-        fontSize: moderateScale(13),
-        fontWeight: '500',
     },
     inputOuterContainer: {
         paddingHorizontal: scale(16),
@@ -101,45 +83,139 @@ export const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: 'rgba(0,0,0,0.05)',
         flexDirection: 'row',
-        alignItems: 'flex-end',
+        alignItems: 'center',
+        gap: scale(8),
     },
+    // ปุ่ม + และปุ่มส่ง ใช้ขนาดเดียวกันทั้งคู่ จะได้ดูสมดุลกัน
     mediaButton: {
-        width: scale(44),
-        height: scale(44),
+        width: scale(38),
+        height: scale(38),
+        borderRadius: scale(19),
         justifyContent: 'center',
         alignItems: 'center',
-        borderRadius: scale(22),
-        backgroundColor: '#F5F7FA',
-        marginRight: scale(8),
     },
     inputContainer: {
         flex: 1,
         flexDirection: 'row',
-        alignItems: 'flex-end',
+        alignItems: 'center',
         backgroundColor: '#F1F5F9',
-        borderRadius: scale(24),
-        paddingHorizontal: scale(12),
-        paddingVertical: verticalScale(4),
+        borderRadius: scale(19),
+        paddingLeft: scale(14),
+        paddingRight: scale(4),
+        minHeight: scale(38),
     },
     input: {
         flex: 1,
-        fontSize: moderateScale(15),
+        fontSize: fontScale(13.5),
         color: '#1a1a2e',
-        maxHeight: verticalScale(100),
-        minHeight: verticalScale(44),
-        paddingHorizontal: scale(8),
-        paddingTop: verticalScale(12),
-        paddingBottom: verticalScale(12),
+        maxHeight: verticalScale(90),
+        paddingVertical: verticalScale(8),
+        paddingRight: scale(6),
     },
     sendButton: {
-        width: scale(38),
-        height: scale(38),
-        borderRadius: scale(19),
+        width: scale(30),
+        height: scale(30),
+        borderRadius: scale(15),
         backgroundColor: theme.colors.primary,
         justifyContent: 'center',
         alignItems: 'center',
-        marginLeft: scale(4),
-        marginBottom: verticalScale(3),
+    },
+
+    /* ── AI กำลังพิมพ์ ── */
+    typingRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        paddingHorizontal: scale(14),
+        paddingBottom: verticalScale(8),
+    },
+    typingBubble: {
+        backgroundColor: theme.colors.white,
+        borderRadius: scale(14),
+        borderBottomLeftRadius: 4,
+        paddingHorizontal: scale(14),
+        paddingVertical: verticalScale(11),
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 4,
+        elevation: 1,
+    },
+
+    /* ── ตัวคั่นเวลาแบบ transcript ── */
+    timeDivider: {
+        alignSelf: 'center',
+        marginVertical: verticalScale(10),
+        paddingHorizontal: scale(10),
+        paddingVertical: verticalScale(3),
+        borderRadius: scale(9),
+        backgroundColor: '#F1F4F7',
+    },
+    timeDividerText: {
+        fontSize: fontScale(9.5),
+        color: '#94A3B8',
+        fontWeight: '600',
+    },
+
+    /* ── คำถามแนะนำจากผลวิเคราะห์ ── */
+    suggestWrap: {
+        paddingHorizontal: scale(14),
+        paddingBottom: verticalScale(8),
+        gap: verticalScale(6),
+    },
+    suggestHint: {
+        fontSize: fontScale(10),
+        color: '#94A3B8',
+        marginBottom: verticalScale(2),
+    },
+    suggestChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(7),
+        backgroundColor: '#F6F8FA',
+        borderRadius: scale(12),
+        paddingHorizontal: scale(11),
+        paddingVertical: verticalScale(9),
+    },
+    suggestText: {
+        flex: 1,
+        fontSize: fontScale(11.5),
+        color: '#334155',
+        lineHeight: fontScale(16),
+    },
+
+    /* ── เมนูเล็กเหนือปุ่ม + ── */
+    attachBackdrop: {
+        ...StyleSheet.absoluteFill,
+    },
+    attachMenu: {
+        position: 'absolute',
+        left: scale(16),
+        backgroundColor: '#ffffff',
+        borderRadius: scale(14),
+        paddingVertical: verticalScale(4),
+        minWidth: scale(168),
+        elevation: 8,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.14,
+        shadowRadius: 14,
+    },
+    attachItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(10),
+        paddingHorizontal: scale(14),
+        paddingVertical: verticalScale(11),
+    },
+    attachItemText: {
+        fontSize: fontScale(13),
+        color: '#1a1a2e',
+        fontWeight: '600',
+    },
+    attachDivider: {
+        height: 1,
+        backgroundColor: '#F1F4F7',
+        marginLeft: scale(42),
     },
     previewContainer: {
         flexDirection: 'row',
@@ -149,8 +225,8 @@ export const styles = StyleSheet.create({
         backgroundColor: '#ffffff',
     },
     previewImage: {
-        width: scale(64),
-        height: scale(64),
+        width: scale(50),
+        height: scale(50),
         borderRadius: scale(12),
         borderWidth: 1,
         borderColor: 'rgba(0,0,0,0.1)',
@@ -164,42 +240,66 @@ export const styles = StyleSheet.create({
         elevation: 4,
     },
 
-    // ── หน้ารายการแชท ──
     center: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
     },
-    emptyState: {
-        flex: 1,
+    /* ── หน้ารายการบทสนทนา ── */
+    // ปุ่ม + บนหัว ใช้ชุดเดียวกับหน้าวิเคราะห์โรค ไม่มีพื้นหลัง
+    addBtnHeader: {
+        width: scale(38),
+        height: scale(38),
         justifyContent: 'center',
         alignItems: 'center',
-        padding: scale(40),
     },
-    emptyText: {
-        fontSize: moderateScale(16),
+    sessionListContent: {
+        paddingHorizontal: scale(16),
+        paddingTop: verticalScale(4),
+        paddingBottom: verticalScale(24),
+    },
+    listHeaderRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: verticalScale(14),
+    },
+    listHeaderTitle: {
+        fontSize: fontScale(15.5),
         fontWeight: 'bold',
-        color: '#94a3b8',
-        marginTop: verticalScale(12),
+        color: '#1E293B',
     },
-    newChatButton: {
-        marginTop: verticalScale(20),
-        backgroundColor: theme.colors.primary,
-        paddingHorizontal: scale(24),
-        paddingVertical: verticalScale(12),
-        borderRadius: scale(24),
+    listHeaderRight: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(10),
     },
-    newChatButtonText: {
-        color: '#fff',
+    countBadge: {
+        backgroundColor: '#F1F5F9',
+        paddingHorizontal: scale(10),
+        paddingVertical: scale(4),
+        borderRadius: scale(16),
+    },
+    countText: {
+        fontSize: fontScale(11.5),
+        color: '#64748B',
         fontWeight: 'bold',
-        fontSize: moderateScale(14),
     },
+    clearAllBtn: {
+        paddingVertical: scale(4),
+    },
+    clearAllText: {
+        fontSize: fontScale(11.5),
+        fontWeight: 'bold',
+        color: theme.colors.danger,
+    },
+
     sessionCard: {
         flexDirection: 'row',
         backgroundColor: '#fff',
-        borderRadius: scale(22),
-        padding: scale(16),
-        marginBottom: verticalScale(12),
+        borderRadius: scale(14),
+        padding: scale(12),
+        marginBottom: verticalScale(9),
         alignItems: 'center',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
@@ -208,50 +308,55 @@ export const styles = StyleSheet.create({
         elevation: 2,
     },
     sessionCardIcon: {
-        width: scale(44),
-        height: scale(44),
-        borderRadius: scale(12),
-        backgroundColor: theme.colors.primary + '10',
+        width: scale(34),
+        height: scale(34),
+        borderRadius: scale(11),
+        backgroundColor: theme.colors.primary + '12',
         justifyContent: 'center',
         alignItems: 'center',
-        marginRight: scale(12),
+        marginRight: scale(11),
     },
-    sessionCardTitle: {
-        fontSize: moderateScale(15),
-        fontWeight: 'bold',
-        color: '#1e293b',
+    sessionCardBody: {
         flex: 1,
     },
+    sessionRowTop: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(8),
+    },
+    sessionRowBottom: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(8),
+        marginTop: verticalScale(3),
+    },
+    sessionCardTitle: {
+        flex: 1,
+        fontSize: fontScale(13),
+        fontWeight: 'bold',
+        color: '#1e293b',
+    },
     sessionCardTime: {
-        fontSize: moderateScale(11),
+        fontSize: fontScale(10),
         color: '#94a3b8',
     },
     sessionCardLast: {
-        fontSize: moderateScale(13),
+        flex: 1,
+        fontSize: fontScale(11.5),
         color: '#64748b',
-        marginTop: verticalScale(2),
     },
-    fab: {
-        position: 'absolute',
-        right: scale(20),
-        bottom: verticalScale(20),
-        width: scale(60),
-        height: scale(60),
-        borderRadius: scale(30),
-        backgroundColor: theme.colors.primary,
+    sessionDeleteBtn: {
+        width: scale(22),
+        height: scale(22),
         justifyContent: 'center',
         alignItems: 'center',
-        elevation: 5,
     },
 
     // ── Markdown styles ──
     markdownBase: {
-        fontSize: moderateScale(15),
+        fontSize: fontScale(15),
         lineHeight: verticalScale(23),
         color: '#1a1a2e',
-    },
-    markdownBold: {
-        fontWeight: 'bold' as const,
     },
     markdownHeader: {
         fontWeight: 'bold' as const,

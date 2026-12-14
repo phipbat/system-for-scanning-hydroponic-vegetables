@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 
 export const loginStyles = StyleSheet.create({
     container: {
@@ -9,25 +9,19 @@ export const loginStyles = StyleSheet.create({
     scrollContent: {
         flexGrow: 1,
         justifyContent: 'center',
-        paddingHorizontal: scale(30),
-        paddingBottom: verticalScale(50),
+        paddingHorizontal: scale(23),
+        paddingBottom: verticalScale(39),
     },
     backButton: {
         position: 'absolute',
         top: verticalScale(60),
         left: scale(20),
         zIndex: 10,
-        width: scale(44),
-        height: scale(44),
-        borderRadius: scale(22),
-        backgroundColor: '#ffffff',
+        width: scale(34),
+        height: scale(34),
+        borderRadius: scale(17),
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
     },
     logoContainer: {
         alignItems: 'center',
@@ -35,21 +29,22 @@ export const loginStyles = StyleSheet.create({
         marginTop: verticalScale(80),
     },
     iconCircle: {
-        width: scale(80),
-        height: scale(80),
+        width: scale(62),
+        height: scale(62),
         backgroundColor: 'transparent',
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: verticalScale(20),
     },
     title: {
-        fontSize: moderateScale(32),
+        fontSize: fontScale(23),
         fontWeight: 'bold',
         color: '#1a1a2e',
         marginBottom: verticalScale(8),
     },
     subtitle: {
-        fontSize: moderateScale(15),
+        fontSize: fontScale(12.5),
+        lineHeight: fontScale(18),
         color: '#666',
         textAlign: 'center',
     },
@@ -57,10 +52,10 @@ export const loginStyles = StyleSheet.create({
         width: '100%',
     },
     inputGroup: {
-        marginBottom: verticalScale(20),
+        marginBottom: verticalScale(16),
     },
     label: {
-        fontSize: moderateScale(14),
+        fontSize: fontScale(12),
         fontWeight: '600',
         color: '#1a1a2e',
         marginBottom: verticalScale(8),
@@ -74,7 +69,7 @@ export const loginStyles = StyleSheet.create({
         borderWidth: 1,
         borderColor: '#E0E0E0',
         paddingHorizontal: scale(15),
-        height: verticalScale(56),
+        height: verticalScale(46),
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.02,
@@ -91,7 +86,7 @@ export const loginStyles = StyleSheet.create({
     },
     input: {
         flex: 1,
-        fontSize: moderateScale(16),
+        fontSize: fontScale(13.5),
         color: '#1a1a2e',
         height: '100%',
     },
@@ -104,18 +99,21 @@ export const loginStyles = StyleSheet.create({
     },
     forgotPasswordText: {
         color: '#2E7D32',
-        fontSize: moderateScale(14),
+        fontSize: fontScale(14),
         fontWeight: '600',
     },
     loginButton: {
-        height: verticalScale(56),
-        backgroundColor: '#ffffff',
-        borderRadius: scale(16),
+        height: verticalScale(48),
+        // หดตามความยาวข้อความแทนการกินเต็มความกว้าง แล้วจัดกึ่งกลาง
+        alignSelf: 'center',
+        minWidth: scale(180),
+        maxWidth: '80%',
+        paddingHorizontal: scale(22),
+        backgroundColor: '#E8F5E9',
+        borderRadius: scale(14),
         justifyContent: 'center',
         alignItems: 'center',
         flexDirection: 'row',
-        borderWidth: 1.5,
-        borderColor: '#2E7D32',
         shadowColor: '#2E7D32',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.1,
@@ -124,22 +122,23 @@ export const loginStyles = StyleSheet.create({
         marginBottom: verticalScale(25),
     },
     loginButtonText: {
-        color: '#2E7D32',
-        fontSize: moderateScale(17),
+        color: '#1B5E20',
+        fontSize: fontScale(15),
         fontWeight: 'bold',
     },
     registerContainer: {
+        marginTop: verticalScale(22),
         flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'center',
     },
     noAccountText: {
         color: '#666',
-        fontSize: moderateScale(15),
+        fontSize: fontScale(12.5),
     },
     registerText: {
         color: '#2E7D32',
-        fontSize: moderateScale(15),
+        fontSize: fontScale(12.5),
         fontWeight: 'bold',
         marginLeft: scale(5),
     }

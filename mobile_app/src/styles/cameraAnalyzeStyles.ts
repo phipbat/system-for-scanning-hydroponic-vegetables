@@ -140,19 +140,14 @@ export const cameraAnalyzeStyles = StyleSheet.create({
     progressFill: {
         height: '100%',
         borderRadius: scale(2),
-        backgroundColor: '#1A1A2E',
+        backgroundColor: theme.colors.primary,
     },
     detailCard: {
-        backgroundColor: '#ffffff',
+        // ไม่มีกรอบ วางบนพื้นขาวเหมือนหน้าหลัก
+        backgroundColor: 'transparent',
         borderRadius: scale(14),
-        padding: scale(14),
         marginBottom: verticalScale(12),
         gap: verticalScale(7),
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 10,
     },
     countChip: {
         marginLeft: 'auto',
@@ -167,15 +162,10 @@ export const cameraAnalyzeStyles = StyleSheet.create({
         marginTop: verticalScale(1),
     },
     chartCard: {
-        backgroundColor: '#ffffff',
+        // ไม่มีกรอบ วางบนพื้นขาวเหมือนหน้าหลัก
+        backgroundColor: 'transparent',
         borderRadius: scale(14),
-        padding: scale(12),
         marginBottom: verticalScale(12),
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 10,
     },
     loadingBox: {
         alignItems: 'center',
@@ -205,17 +195,15 @@ export const cameraAnalyzeStyles = StyleSheet.create({
         backgroundColor: theme.colors.primaryLight,
         borderRadius: scale(14),
         padding: scale(14),
-        borderWidth: 1,
-        borderColor: '#C8E6C9',
     },
     summaryInfo: {
         flex: 1,
     },
     plantName: {
-        fontSize: fontScale(13.5),
+        fontSize: fontScale(16),
         fontWeight: 'bold',
-        color: theme.colors.primaryDark,
-        marginBottom: verticalScale(3),
+        color: '#1A1A2E',
+        marginBottom: verticalScale(2),
     },
     confidenceText: {
         fontSize: fontScale(11),
@@ -515,9 +503,9 @@ export const cameraAnalyzeStyles = StyleSheet.create({
     },
     infoBulletText: {
         flex: 1,
-        fontSize: fontScale(10),
+        fontSize: fontScale(11.5),
         color: '#374151',
-        lineHeight: verticalScale(16),
+        lineHeight: verticalScale(18),
     },
 
     // ── Markdown (fallback) ──
@@ -550,4 +538,121 @@ export const cameraAnalyzeStyles = StyleSheet.create({
         marginRight: scale(7),
         minWidth: scale(20),
     },
+
+    /* ════ หน้าวิเคราะห์แบบใหม่ (การ์ดขาว ขอบบาง สีหลักเขียว) ════ */
+    card: {
+        // ไม่มีกรอบ วางบนพื้นขาวเหมือนหน้าหลัก
+        backgroundColor: 'transparent',
+        borderRadius: scale(14),
+        gap: verticalScale(8),
+    },
+    cardHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(7),
+        marginBottom: verticalScale(2),
+    },
+    cardTitle: {
+        fontSize: fontScale(13),
+        fontWeight: 'bold',
+        color: '#1A1A2E',
+    },
+
+    // ระหว่างวิเคราะห์
+    loadingCard: {
+        backgroundColor: '#F8FAFC',
+        borderRadius: scale(14),
+        padding: scale(14),
+    },
+    stepList: { marginTop: verticalScale(14), gap: verticalScale(10) },
+    stepRow: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
+    stepDot: {
+        width: scale(20), height: scale(20), borderRadius: scale(10),
+        borderWidth: 1.5, borderColor: '#D5DBE1',
+        alignItems: 'center', justifyContent: 'center',
+    },
+    stepDotDone: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+    stepDotActive: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primaryLight },
+    stepText: { fontSize: fontScale(12), color: '#A0AAB4' },
+    stepTextOn: { color: '#1A1A2E', fontWeight: '600' },
+
+    // สรุปผล
+    summaryTop: { flexDirection: 'row', alignItems: 'center', gap: scale(10) },
+    summarySub: { fontSize: fontScale(11), color: '#64748B' },
+    scoreRow: {
+        flexDirection: 'row',
+        marginTop: verticalScale(8),
+        paddingTop: verticalScale(12),
+        borderTopWidth: 1,
+        borderTopColor: '#F1F4F7',
+    },
+    scoreBox: { flex: 1 },
+    scoreDivider: { width: 1, backgroundColor: '#F1F4F7', marginHorizontal: scale(14) },
+    scoreValue: { fontSize: fontScale(22), fontWeight: 'bold', color: '#1A1A2E' },
+    scoreUnit: { fontSize: fontScale(11), fontWeight: '600', color: '#94A3B8' },
+    scoreLabel: { fontSize: fontScale(10.5), color: '#64748B', marginTop: 1, marginBottom: verticalScale(7) },
+    meterTrack: { height: 5, borderRadius: 3, backgroundColor: '#EEF1F4', overflow: 'hidden' },
+    meterFill: { height: '100%', borderRadius: 3 },
+
+    // ตารางข้อมูลสำคัญ 2x2
+    factGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: scale(10) },
+    factTile: {
+        width: '47.8%',
+        flexGrow: 1,
+        backgroundColor: '#F8FAFC',
+        borderRadius: scale(12),
+        padding: scale(12),
+    },
+    factIcon: {
+        width: scale(28), height: scale(28), borderRadius: scale(9),
+        backgroundColor: theme.colors.primaryLight,
+        alignItems: 'center', justifyContent: 'center',
+        marginBottom: verticalScale(8),
+    },
+    factLabel: { fontSize: fontScale(10), color: '#94A3B8', fontWeight: '600' },
+    factValue: { fontSize: fontScale(13.5), fontWeight: 'bold', color: '#1A1A2E', marginTop: 2 },
+
+    // รายการจุดที่ตรวจพบ
+    spotRow: { flexDirection: 'row', alignItems: 'center', gap: scale(9), paddingVertical: verticalScale(3) },
+    spotNum: {
+        width: scale(20), height: scale(20), borderRadius: scale(10),
+        alignItems: 'center', justifyContent: 'center',
+    },
+    spotNumText: { color: '#FFFFFF', fontSize: fontScale(10), fontWeight: 'bold' },
+    spotText: { flex: 1, fontSize: fontScale(11.5), color: '#374151' },
+    spotImg: { fontSize: fontScale(10), color: '#94A3B8' },
+
+    // ปัญหา / วิธีแก้
+    problemText: { fontSize: fontScale(13), fontWeight: 'bold' },
+    causeBox: {
+        marginTop: verticalScale(4),
+        backgroundColor: '#F8FAFC',
+        borderRadius: scale(10),
+        padding: scale(10),
+    },
+    causeLabel: { fontSize: fontScale(10), fontWeight: '700', color: '#94A3B8', marginBottom: 2 },
+    causeText: { fontSize: fontScale(11.5), color: '#374151', lineHeight: verticalScale(17) },
+    stepItem: { flexDirection: 'row', alignItems: 'flex-start', gap: scale(9) },
+    stepBadge: {
+        width: scale(20), height: scale(20), borderRadius: scale(10),
+        backgroundColor: theme.colors.primaryLight,
+        alignItems: 'center', justifyContent: 'center',
+    },
+    stepBadgeText: { fontSize: fontScale(10), fontWeight: 'bold', color: theme.colors.primary },
+
+    // รูปเดียว: ชั้นมืดบางๆ ทับพื้นหลังเบลอ ให้ภาพหลักเด่น
+    imageBlurDim: { backgroundColor: 'rgba(0,0,0,0.18)' },
+    expandHint: {
+        position: 'absolute',
+        top: verticalScale(10),
+        right: scale(10),
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(4),
+        paddingHorizontal: scale(9),
+        paddingVertical: verticalScale(4),
+        borderRadius: scale(12),
+        backgroundColor: 'rgba(0,0,0,0.45)',
+    },
+    expandHintText: { color: '#FFFFFF', fontSize: fontScale(10), fontWeight: '600' },
 });

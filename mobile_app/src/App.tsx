@@ -1,5 +1,7 @@
 import React from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import IntroSplash from './components/IntroSplash';
+import { AppAlertHost } from './components/AppAlert';
+import AutoResultCenter from './components/camera/AutoResultCenter';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -17,12 +19,17 @@ import { registerForPushNotificationsAsync, updatePushTokenOnServer } from './se
 import * as ScreenOrientation from 'expo-screen-orientation';
 
 // Auth
-import LoginScreen from './screens/System_Login/LoginScreen';
-import RegisterScreen from './screens/System_Login/RegisterScreen';
-import ForgotPasswordScreen from './screens/System_Login/ForgotPasswordScreen';
+// ปิดระบบผู้ใช้ชั่วคราว (ล็อกอิน / สมัคร / ลืมรหัส) เปิดแอปมาเห็นข้อมูลเลย
+// เซิร์ฟเวอร์ใช้บัญชีกลางแทน (GUEST_USER_ID ใน cloud/wrangler.jsonc) จะเปิดกลับให้เอาคอมเมนต์ออก
+// import LoginScreen from './screens/System_Login/LoginScreen';
+// import RegisterScreen from './screens/System_Login/RegisterScreen';
+// import ForgotPasswordScreen from './screens/System_Login/ForgotPasswordScreen';
 
 // Main screens
 import HistoryScreen from './screens/HistoryScreen';
+import MonitorLiveScreen from './screens/MonitorLiveScreen';
+import PlantDetailScreen from './screens/PlantDetailScreen';
+import Scanvegetables from './screens/Camera_mobile/Scanvegetables';
 import ChatScreen from './screens/ChatScreen';
 import CameraAlertsScreen from './screens/CameraAlertsScreen';
 
@@ -49,6 +56,9 @@ export default function App() {
     IBMPlexSansThaiLooped_700Bold,
   });
 
+  // ปิดระบบผู้ใช้ชั่วคราว: เข้าหน้าหลักทันทีเสมอ
+  const initialRoute = 'Main';
+
   // app.json ปลดล็อกแนวจอไว้เพื่อให้หน้ากล้องหมุนเป็นแนวนอนตอนดูเต็มจอได้
   // หน้าอื่นจึงต้องล็อกแนวตั้งเองตั้งแต่เปิดแอป ไม่งั้นทุกหน้าจะหมุนตามเครื่อง
   React.useEffect(() => {
@@ -72,29 +82,33 @@ export default function App() {
     setupNotifications();
   }, []);
 
-  if (!fontsLoaded) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' }}>
-        <ActivityIndicator size="large" color="#2E7D32" />
-      </View>
-    );
-  }
+  // หน้า intro โลโก้ตอนเปิดแอป แสดงทับไว้จนโหลดฟอนต์เสร็จแล้วค่อยจางเข้าแอป
+  const [showIntro, setShowIntro] = React.useState(true);
 
   return (
     <SafeAreaProvider>
+      {fontsLoaded && (
       <NavigationContainer>
         <Stack.Navigator
           id={undefined}
-          initialRouteName="Login"
+          initialRouteName={initialRoute}
           screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#fff' }, animation: 'slide_from_right' }}
         >
+          {/* ปิดระบบผู้ใช้ชั่วคราว
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="Register" component={RegisterScreen} />
           <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          */}
 
           <Stack.Screen name="Main" component={MainTabs} />
 
           <Stack.Screen name="History" component={HistoryScreen} />
+          {/* กล้องของฟาร์ม เปิดจากแท็บฟาร์ม (ส่ง cameraId มาเพื่อเปิดกล้องตัวนั้นเลย) */}
+          <Stack.Screen name="LiveCamera" component={MonitorLiveScreen} />
+          {/* ผลสแกนเดี่ยวและรายต้น เปิดจากเมนูหน้าหลัก */}
+          <Stack.Screen name="Analyze" component={Scanvegetables} />
+          {/* ต้นรายต้น (P-xxxx) เปิดจากหน้าผลวิเคราะห์ */}
+          <Stack.Screen name="PlantDetail" component={PlantDetailScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
           <Stack.Screen name="CameraAlerts" component={CameraAlertsScreen} />
           <Stack.Screen name="CameraLens" component={CameraLens} />
@@ -109,6 +123,12 @@ export default function App() {
           <Stack.Screen name="CameraSettings" component={CameraSettingsScreen} />
         </Stack.Navigator>
       </NavigationContainer>
+      )}
+      {showIntro && <IntroSplash ready={fontsLoaded} onFinish={() => setShowIntro(false)} />}
+      {/* กล่องข้อความของแอป แทน Alert ของระบบทุกหน้า */}
+      {/* แจ้งผลถ่ายภาพอัตโนมัติ แตะแล้วเปิดผลวิเคราะห์ได้จากทุกหน้า */}
+      {fontsLoaded && !showIntro && <AutoResultCenter />}
+      <AppAlertHost />
       <StatusBar style="dark" />
     </SafeAreaProvider>
   );

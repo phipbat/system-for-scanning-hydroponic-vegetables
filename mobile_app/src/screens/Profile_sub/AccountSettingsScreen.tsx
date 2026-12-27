@@ -2,18 +2,19 @@
 import React, { useState, useEffect } from 'react';
 import {
     View, ScrollView, TouchableOpacity,
-    ActivityIndicator, Alert, StatusBar,
+    ActivityIndicator, StatusBar,
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
 import AppButton from '../../components/AppButton';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
 import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
 import { getUser, apiUpdateUser, apiChangePassword, AuthUser } from '../../services/api';
 import ActionBar from '../../components/ActionBar';
 import { accountSettingsStyles as styles } from '../../styles/accountSettingsStyles';
+import { AppAlert } from '../../components/AppAlert';
 
 const AccountSettingsScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -55,15 +56,15 @@ const AccountSettingsScreen: React.FC = ({ navigation }: any) => {
 
     const handleSaveInfo = async () => {
         if (!name.trim()) {
-            Alert.alert('แจ้งเตือน', 'กรุณากรอกชื่อจริง');
+            AppAlert.alert('แจ้งเตือน', 'กรุณากรอกชื่อจริง');
             return;
         }
         try {
             setSavingInfo(true);
             await apiUpdateUser({ name: name.trim(), display_name: displayName.trim() });
-            Alert.alert('สำเร็จ', 'บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว');
+            AppAlert.alert('สำเร็จ', 'บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว');
         } catch (e: any) {
-            Alert.alert('ข้อผิดพลาด', e.message || 'ไม่สามารถบันทึกข้อมูลได้');
+            AppAlert.alert('ข้อผิดพลาด', e.message || 'ไม่สามารถบันทึกข้อมูลได้');
         } finally {
             setSavingInfo(false);
         }
@@ -71,11 +72,11 @@ const AccountSettingsScreen: React.FC = ({ navigation }: any) => {
 
     const handleChangePassword = async () => {
         if (!currentPassword || !newPassword || !confirmPassword) {
-            Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลรหัสผ่านให้ครบถ้วน');
+            AppAlert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลรหัสผ่านให้ครบถ้วน');
             return;
         }
         if (newPassword !== confirmPassword) {
-            Alert.alert('แจ้งเตือน', 'รหัสผ่านใหม่ไม่ตรงกัน');
+            AppAlert.alert('แจ้งเตือน', 'รหัสผ่านใหม่ไม่ตรงกัน');
             return;
         }
         try {
@@ -85,12 +86,12 @@ const AccountSettingsScreen: React.FC = ({ navigation }: any) => {
                 new_password: newPassword,
                 new_password_confirmation: confirmPassword,
             });
-            Alert.alert('สำเร็จ', 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+            AppAlert.alert('สำเร็จ', 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
             setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');
         } catch (e: any) {
-            Alert.alert('ข้อผิดพลาด', e.message || 'ไม่สามารถเปลี่ยนรหัสผ่านได้');
+            AppAlert.alert('ข้อผิดพลาด', e.message || 'ไม่สามารถเปลี่ยนรหัสผ่านได้');
         } finally {
             setSavingPass(false);
         }
@@ -163,7 +164,7 @@ const AccountSettingsScreen: React.FC = ({ navigation }: any) => {
                                     onPress={() => setShowPass({ ...showPass, [field.key]: !showPass[field.key] })}
                                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                 >
-                                    <Ionicons
+                                    <AppIcon
                                         name={showPass[field.key] ? 'eye-off-outline' : 'eye-outline'}
                                         size={moderateScale(17)}
                                         color="#8A94A0"
@@ -177,7 +178,7 @@ const AccountSettingsScreen: React.FC = ({ navigation }: any) => {
                 </View>
 
                 <View style={styles.infoRow}>
-                    <Ionicons name="shield-checkmark-outline" size={moderateScale(15)} color={theme.colors.primary} />
+                    <AppIcon name="shield-checkmark-outline" size={moderateScale(15)} color={theme.colors.primary} />
                     <Text style={styles.infoText}>
                         ข้อมูลของคุณถูกเก็บรักษาตามนโยบายความเป็นส่วนตัวของระบบ
                     </Text>

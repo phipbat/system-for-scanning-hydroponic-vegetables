@@ -6,7 +6,7 @@ import { theme } from './theme';
 export const historyDetailStyles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#F8FAFC',
+        backgroundColor: '#ffffff',
     },
     // ใช้ตอนกำลังโหลดข้อมูล
     centerBox: {
@@ -24,11 +24,6 @@ export const historyDetailStyles = StyleSheet.create({
         borderRadius: scale(19),
         backgroundColor: '#fff',
         overflow: 'hidden',
-        elevation: 8,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
         marginBottom: verticalScale(20),
     },
     mainImage: {
@@ -60,17 +55,10 @@ export const historyDetailStyles = StyleSheet.create({
         fontWeight: 'bold',
     },
     measureContainer: {
-        backgroundColor: '#fff',
+        // ไม่มีกรอบ วางบนพื้นขาวเหมือนหน้าหลัก
+        backgroundColor: 'transparent',
         borderRadius: scale(16),
-        padding: scale(14),
         marginBottom: verticalScale(20),
-        elevation: 2,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
     },
     measureHeader: {
         flexDirection: 'row',
@@ -85,15 +73,10 @@ export const historyDetailStyles = StyleSheet.create({
     },
     // การ์ดกราฟสีใบ ใช้ค่าชุดเดียวกับการ์ดกราฟในหน้าวิเคราะห์
     chartCard: {
-        backgroundColor: '#ffffff',
+        // ไม่มีกรอบ วางบนพื้นขาวเหมือนหน้าหลัก
+        backgroundColor: 'transparent',
         borderRadius: scale(14),
-        padding: scale(12),
         marginBottom: verticalScale(12),
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 10,
     },
     // เว้นจากแถวกล่องตัวเลขด้านบน แล้วขีดเส้นคั่นบางๆ
     metricBarsBox: {
@@ -143,8 +126,6 @@ export const historyDetailStyles = StyleSheet.create({
         borderRadius: scale(14),
         padding: scale(14),
         marginBottom: verticalScale(12),
-        borderWidth: 1,
-        borderColor: '#C8E6C9',
     },
     summaryInfo: {
         flex: 1,
@@ -173,16 +154,11 @@ export const historyDetailStyles = StyleSheet.create({
         fontWeight: 'bold',
     },
     detailCard: {
-        backgroundColor: '#ffffff',
+        // ไม่มีกรอบ วางบนพื้นขาวเหมือนหน้าหลัก
+        backgroundColor: 'transparent',
         borderRadius: scale(14),
-        padding: scale(14),
         marginBottom: verticalScale(12),
         gap: verticalScale(7),
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 10,
     },
     infoCardHeader: {
         flexDirection: 'row',

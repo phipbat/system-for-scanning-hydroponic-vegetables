@@ -2,18 +2,19 @@
 import React, { useState, useEffect } from 'react';
 import {
     View, ScrollView, TouchableOpacity,
-    ActivityIndicator, Alert, Platform, StatusBar,
+    ActivityIndicator, Platform, StatusBar,
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
 import AppButton from '../../components/AppButton';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
 import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
 import { getUser, apiUpdateUser, AuthUser } from '../../services/api';
 import ActionBar from '../../components/ActionBar';
 import { personalInfoStyles as styles } from '../../styles/personalInfoStyles';
+import { AppAlert } from '../../components/AppAlert';
 
 const PersonalInfoScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -46,7 +47,7 @@ const PersonalInfoScreen: React.FC = ({ navigation }: any) => {
 
     const handleSave = async () => {
         if (!name.trim()) {
-            Alert.alert('แจ้งเตือน', 'กรุณากรอกชื่อจริง');
+            AppAlert.alert('แจ้งเตือน', 'กรุณากรอกชื่อจริง');
             return;
         }
 
@@ -56,9 +57,9 @@ const PersonalInfoScreen: React.FC = ({ navigation }: any) => {
                 name: name.trim(),
                 display_name: displayName.trim(),
             });
-            Alert.alert('สำเร็จ', 'บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว');
+            AppAlert.alert('สำเร็จ', 'บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว');
         } catch (e: any) {
-            Alert.alert('ข้อผิดพลาด', e.message || 'ไม่สามารถบันทึกข้อมูลได้');
+            AppAlert.alert('ข้อผิดพลาด', e.message || 'ไม่สามารถบันทึกข้อมูลได้');
         } finally {
             setSaving(false);
         }
@@ -104,7 +105,7 @@ const PersonalInfoScreen: React.FC = ({ navigation }: any) => {
                     <View style={styles.inputGroup}>
                         <Text style={styles.label}>ชื่อจริง</Text>
                         <View style={styles.inputWrapper}>
-                            <Ionicons name="person-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
+                            <AppIcon name="person-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
                             <TextInput
                                 style={styles.input}
                                 value={name}
@@ -117,7 +118,7 @@ const PersonalInfoScreen: React.FC = ({ navigation }: any) => {
                     <View style={styles.inputGroup}>
                         <Text style={styles.label}>ชื่อที่แสดง (Display Name)</Text>
                         <View style={styles.inputWrapper}>
-                            <Ionicons name="id-card-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
+                            <AppIcon name="id-card-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
                             <TextInput
                                 style={styles.input}
                                 value={displayName}
@@ -130,7 +131,7 @@ const PersonalInfoScreen: React.FC = ({ navigation }: any) => {
                     <View style={styles.inputGroup}>
                         <Text style={styles.label}>อีเมล (ไม่สามารถแก้ไขได้)</Text>
                         <View style={[styles.inputWrapper, styles.disabledInput]}>
-                            <Ionicons name="mail-outline" size={20} color="#999" style={styles.inputIcon} />
+                            <AppIcon name="mail-outline" size={20} color="#999" style={styles.inputIcon} />
                             <TextInput
                                 style={[styles.input, { color: '#999' }]}
                                 value={email}

@@ -5,7 +5,7 @@ import {
     ActivityIndicator, FlatList, RefreshControl, StatusBar,
 } from 'react-native';
 import Text from '../../components/CustomText';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import AppIcon from '../../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
 import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
@@ -59,7 +59,7 @@ const NotificationsSettingsScreen: React.FC = ({ navigation }: any) => {
             activeOpacity={0.7}
         >
             <View style={[styles.notifIconBox, { backgroundColor: item.is_read ? '#F5F7FA' : '#E8F5E9' }]}>
-                <Ionicons 
+                <AppIcon 
                     name={item.type === 'alert' ? 'alert-circle' : 'notifications'} 
                     size={24} 
                     color={item.is_read ? '#B0B8C1' : theme.colors.primary} 
@@ -94,7 +94,7 @@ const NotificationsSettingsScreen: React.FC = ({ navigation }: any) => {
                 ListEmptyComponent={
                     !loading ? (
                         <View style={styles.emptyState}>
-                            <MaterialCommunityIcons name="bell-off-outline" size={60} color="#B0B8C1" />
+                            <AppIcon name="bell-off-outline" size={60} color="#B0B8C1" />
                             <Text style={styles.emptyTitle}>ไม่มีการแจ้งเตือน</Text>
                             <Text style={styles.emptySub}>คุณจะได้รับการแจ้งเตือนเมื่อระบบตรวจพบสิ่งผิดปกติ</Text>
                         </View>

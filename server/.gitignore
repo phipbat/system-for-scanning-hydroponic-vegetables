@@ -1,6 +1,0 @@
-node_modules/
-dist/
-.env
-
-# ไฟล์อัปโหลด (ยกมาจาก Laravel แล้ว) — ไม่ต้องขึ้น git
-storage/

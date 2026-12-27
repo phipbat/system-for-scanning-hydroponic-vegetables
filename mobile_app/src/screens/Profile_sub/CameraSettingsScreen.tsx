@@ -2,19 +2,20 @@
 import React, { useState, useEffect } from 'react';
 import {
     View, FlatList, TouchableOpacity,
-    ActivityIndicator, Alert, RefreshControl, Modal, StatusBar,
+    ActivityIndicator, RefreshControl, Modal, StatusBar,
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
 import EmptyState from '../../components/EmptyState';
 import AppButton from '../../components/AppButton';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import AppIcon from '../../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
 import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
 import { getUser, fetchCameras, addCamera, deleteCamera, AuthUser, CameraRecord } from '../../services/api';
 import ActionBar from '../../components/ActionBar';
 import { cameraSettingsStyles as styles } from '../../styles/cameraSettingsStyles';
+import { AppAlert } from '../../components/AppAlert';
 
 const CameraSettingsScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -51,7 +52,7 @@ const CameraSettingsScreen: React.FC = ({ navigation }: any) => {
 
     const handleAddCamera = async () => {
         if (!newName.trim() || !newUrl.trim()) {
-            Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
+            AppAlert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
             return;
         }
 
@@ -62,16 +63,16 @@ const CameraSettingsScreen: React.FC = ({ navigation }: any) => {
             setNewName('');
             setNewUrl('');
             loadData();
-            Alert.alert('สำเร็จ', 'เพิ่มกล้องเรียบร้อยแล้ว');
+            AppAlert.alert('สำเร็จ', 'เพิ่มกล้องเรียบร้อยแล้ว');
         } catch (e: any) {
-            Alert.alert('ผิดพลาด', e.message || 'ไม่สามารถเพิ่มกล้องได้');
+            AppAlert.alert('ผิดพลาด', e.message || 'ไม่สามารถเพิ่มกล้องได้');
         } finally {
             setAdding(false);
         }
     };
 
     const handleDelete = (id: number, name: string) => {
-        Alert.alert(
+        AppAlert.alert(
             'ยืนยันการลบ',
             `คุณต้องการลบกล้อง "${name}" ใช่หรือไม่?`,
             [
@@ -84,7 +85,7 @@ const CameraSettingsScreen: React.FC = ({ navigation }: any) => {
                             await deleteCamera(id);
                             setCameras(prev => prev.filter(c => c.id !== id));
                         } catch (e: any) {
-                            Alert.alert('ผิดพลาด', e.message || 'ไม่สามารถลบกล้องได้');
+                            AppAlert.alert('ผิดพลาด', e.message || 'ไม่สามารถลบกล้องได้');
                         }
                     }
                 }
@@ -95,7 +96,7 @@ const CameraSettingsScreen: React.FC = ({ navigation }: any) => {
     const renderItem = ({ item }: { item: CameraRecord }) => (
         <View style={styles.cameraCard}>
             <View style={styles.cameraIconBox}>
-                <Ionicons name="videocam" size={28} color={theme.colors.primary} />
+                <AppIcon name="videocam" size={28} color={theme.colors.primary} />
             </View>
             <View style={styles.cameraInfo}>
                 <Text style={styles.cameraName}>{item.name}</Text>
@@ -112,7 +113,7 @@ const CameraSettingsScreen: React.FC = ({ navigation }: any) => {
                 style={styles.deleteBtn}
                 onPress={() => handleDelete(item.id, item.name)}
             >
-                <Ionicons name="trash-outline" size={22} color="#D32F2F" />
+                <AppIcon name="trash-outline" size={22} color="#D32F2F" />
             </TouchableOpacity>
         </View>
     );

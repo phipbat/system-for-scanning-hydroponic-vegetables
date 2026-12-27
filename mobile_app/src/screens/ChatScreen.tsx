@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
     View, TouchableOpacity,
     FlatList, KeyboardAvoidingView, Platform,
-    ActivityIndicator, Keyboard, StatusBar, Image, Alert, TextStyle, Pressable, Animated
+    ActivityIndicator, Keyboard, StatusBar, Image, TextStyle, Pressable, Animated
 } from 'react-native';
 import TextInput from '../components/CustomTextInput';
 import Text from '../components/CustomText';
@@ -11,18 +11,33 @@ import TypingDots from '../components/TypingDots';
 import EmptyState from '../components/EmptyState';
 import AppButton from '../components/AppButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import ActionBar from '../components/ActionBar';
 import { chatStyles } from '../styles/chatStyles';
 import { formatRelative, formatCompact } from '../utils/format';
-import { GEMINI_API_URL, extractGeminiText } from '../services/geminiConfig';
+import { GEMINI_API_URL, aiHeaders, extractGeminiText } from '../services/geminiConfig';
+import { cleanAiText, stripInline } from '../utils/cleanAiText';
 import { fetchRemoteChatSessions, syncRemoteChatSession, deleteRemoteChatSession, API_BASE_URL } from '../services/api';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
 import { theme } from '../styles/theme';
 import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import { useKeyboardVisible } from '../utils/useKeyboardVisible';
+import AnalysisChatCard, { ChatAnalysis } from '../components/analyze/AnalysisChatCard';
+import ImageViewer, { ViewerImage } from '../components/ImageViewer';
+import ChatImage from '../components/ChatImage';
+import { AppAlert } from '../components/AppAlert';
+
+// ข้อความผลวิเคราะห์ฝังข้อมูลการ์ด (รวมพิกัดจุดด่าง) ไว้ท้ายข้อความ เซิร์ฟเวอร์เก็บแค่ข้อความ
+// ทำแบบนี้เปิดแชทเดิมอีกครั้งก็ยังวาดการ์ดพร้อมกรอบโฟกัสได้ และ AI ก็ได้อ่านรายละเอียดจุดด่างด้วย
+const ANALYSIS_TAG = '[[ANALYSIS]]';
+const parseAnalysisMessage = (text: string): ChatAnalysis | null => {
+    const at = text.lastIndexOf(ANALYSIS_TAG);
+    if (at < 0) return null;
+    try { return JSON.parse(text.slice(at + ANALYSIS_TAG.length)); } catch { return null; }
+};
 
 interface Message {
     id: string;
@@ -48,24 +63,20 @@ const SESSIONS_KEY = '@plantoeye_v2_chat_sessions';
 // คำสั่งประจำตัวของบอท เดิมฝั่งแอปไม่ได้ส่งอะไรแบบนี้ไปเลย
 // AI จึงตอบสั้นๆ และหลุดเป็นภาษาอังกฤษบ่อย (ฝั่งเซิร์ฟเวอร์มีอยู่แล้ว)
 const SYSTEM_PROMPT =
-    'You are PlantoEye AI, a helpful and expert hydroponic agriculture assistant. ' +
-    'Always answer in Thai, clearly and concisely, and finish every sentence you start.';
+    'You are PlantoBox AI, a helpful and expert hydroponic agriculture assistant. ' +
+    'Always answer in Thai, clearly and concisely, and finish every sentence you start. ' +
+    // แอปแสดงข้อความดิบ ไม่ได้แปลง markdown ดอกจันกับเครื่องหมาย # จะโผล่ให้เห็น
+    'Formatting rules: plain text only. Never use markdown: no asterisks (*), no **bold**, no # headings, ' +
+    'no backticks, no tables, no emoji. Write a short heading on its own line ending with a colon, ' +
+    'use "1." "2." for steps and "• " for bullet points, and leave one blank line between sections.';
 const SYSTEM_ACK = 'รับทราบครับ ฉันพร้อมให้คำปรึกษาด้านการเกษตรและฟาร์มไฮโดรโปนิกส์แล้วครับ';
 
 
-// --- Markdown Renderer สำหรับข้อความ AI ---
-const renderInline = (text: string, baseStyle: TextStyle, key: number): React.ReactNode => {
-    const parts: React.ReactNode[] = [];
-    const regex = /\*\*(.+?)\*\*/g;
-    let last = 0, match, i = 0;
-    while ((match = regex.exec(text)) !== null) {
-        if (match.index > last) parts.push(<Text key={i++} style={baseStyle}>{text.slice(last, match.index)}</Text>);
-        parts.push(<Text key={i++} style={[baseStyle, { fontWeight: 'bold' }]}>{match[1]}</Text>);
-        last = match.index + match[0].length;
-    }
-    if (last < text.length) parts.push(<Text key={i++} style={baseStyle}>{text.slice(last)}</Text>);
-    return <Text key={key}>{parts}</Text>;
-};
+// --- ตัวจัดข้อความ AI ---
+// AI ชอบตอบเป็น markdown แม้จะสั่งห้ามแล้ว ต้องเก็บกวาดอีกชั้น ไม่ให้มีดอกจัน/# โผล่ในแชท
+const renderInline = (text: string, baseStyle: TextStyle, key: number): React.ReactNode => (
+    <Text key={key} style={baseStyle}>{stripInline(text)}</Text>
+);
 
 const MarkdownText: React.FC<{ text: string }> = ({ text }) => {
     const elements: React.ReactNode[] = [];
@@ -75,24 +86,26 @@ const MarkdownText: React.FC<{ text: string }> = ({ text }) => {
         const t = line.trim();
         if (!t) { elements.push(<View key={k++} style={chatStyles.markdownEmptyLine} />); return; }
 
-        // หัวข้อ # — แสดงเป็น bold แทน
-        const headerMatch = t.match(/^#{1,3}\s+(.*)/);
-        if (headerMatch) {
-            elements.push(<Text key={k++} style={[chatStyles.markdownBase, chatStyles.markdownHeader]}>{headerMatch[1]}</Text>);
+        // หัวข้อ: บรรทัด # หรือบรรทัดตัวหนาทั้งบรรทัด หรือบรรทัดสั้นที่ลงท้ายด้วย ":" แสดงเป็นตัวหนา
+        const headerMatch = t.match(/^#{1,6}\s*(.+)/) || t.match(/^\*\*(.+)\*\*:?$/);
+        const isLabel = !headerMatch && t.length <= 60 && /:$/.test(t) && !/^[-*•\d]/.test(t);
+        if (headerMatch || isLabel) {
+            const title = stripInline(headerMatch ? headerMatch[1] : t).replace(/:$/, '');
+            elements.push(<Text key={k++} style={[chatStyles.markdownBase, chatStyles.markdownHeader]}>{title}</Text>);
             return;
         }
         // Bullet
-        if (/^[-*•]\s/.test(t)) {
+        if (/^[-*+•]\s/.test(t)) {
             elements.push(
                 <View key={k++} style={chatStyles.markdownBulletRow}>
                     <Text style={[chatStyles.markdownBase, chatStyles.markdownBulletDot]}>•</Text>
-                    <Text style={[chatStyles.markdownBase, { flex: 1 }]}>{renderInline(t.slice(2), chatStyles.markdownBase as TextStyle, k++)}</Text>
+                    <Text style={[chatStyles.markdownBase, { flex: 1 }]}>{renderInline(t.replace(/^[-*+•]\s+/, ''), chatStyles.markdownBase as TextStyle, k++)}</Text>
                 </View>
             );
             return;
         }
         // Numbered list
-        const numMatch = t.match(/^(\d+)\.\s(.*)/);
+        const numMatch = t.match(/^(\d+)[.)]\s+(.*)/);
         if (numMatch) {
             elements.push(
                 <View key={k++} style={chatStyles.markdownBulletRow}>
@@ -151,6 +164,12 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
     
     const insets = useSafeAreaInsets();
     const flatListRef = useRef<FlatList>(null);
+    // ดูรูปเต็มจอเมื่อแตะรูปในแชท
+    const [viewerImage, setViewerImage] = useState<ViewerImage | null>(null);
+    // คีย์บอร์ดขึ้นแล้วเลื่อนแชทลงล่างสุด ข้อความล่าสุดจะได้ไม่โดนบัง
+    const keyboardVisible = useKeyboardVisible(() => {
+        setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
+    });
     // id ที่ผู้ใช้ลบไปแล้วในรอบนี้ ใช้กันไม่ให้ถูกซิงค์กลับ
     const deletedIdsRef = useRef<Set<string>>(new Set());
 
@@ -242,10 +261,10 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
 
     const startNewChatFromScan = () => {
         const initialMsgs: Message[] = [
-            { id: 'bot_1', text: 'ผลวิเคราะห์ใหม่ถูกโหลดเข้ามาแล้วครับ!', sender: 'bot', timestamp: Date.now() },
+            { id: 'bot_1', text: 'ได้รับผลวิเคราะห์แล้วครับ ดูจุดที่ตรวจพบบนภาพได้ด้านล่าง', sender: 'bot', timestamp: Date.now() },
             {
                 id: 'user_1',
-                text: `ผลวิเคราะห์ล่าสุด:\n${analysisContext}`,
+                text: `ผลวิเคราะห์ล่าสุด:\n${analysisContext}\n${ANALYSIS_TAG}${JSON.stringify({ ...(analysis || {}), spots: route?.params?.spots || [] })}`,
                 sender: 'user',
                 imageUri: displayImageUri,
                 // ต้องส่ง base64 ไปด้วย ไม่งั้น /chats/sync ไม่บันทึกรูป (มันรับแค่ base64 หรือ url http)
@@ -330,7 +349,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
     const takePhoto = async () => {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
         if (status !== 'granted') {
-            Alert.alert('ขออภัย', 'เราต้องการสิทธิ์เข้าถึงกล้องเพื่อถ่ายภาพ');
+            AppAlert.alert('ขออภัย', 'เราต้องการสิทธิ์เข้าถึงกล้องเพื่อถ่ายภาพ');
             return;
         }
 
@@ -355,7 +374,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
     // ของเดิมล้างแค่ AsyncStorage พอเปิดหน้านี้ใหม่ loadSessions ก็ดึงของเซิร์ฟเวอร์กลับมาทั้งหมด
     // ต้องลบบนเซิร์ฟเวอร์ให้สำเร็จก่อน แล้วค่อยตัดออกจากรายการในเครื่อง
     const clearAllSessions = () => {
-        Alert.alert('ล้างประวัติ', `ลบบทสนทนาทั้งหมด ${sessions.length} รายการ?`, [
+        AppAlert.alert('ล้างประวัติ', `ลบบทสนทนาทั้งหมด ${sessions.length} รายการ?`, [
             { text: 'ยกเลิก', style: 'cancel' },
             { text: 'ลบทั้งหมด', style: 'destructive', onPress: async () => {
                 const failed: ChatSession[] = [];
@@ -375,7 +394,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 await AsyncStorage.setItem(SESSIONS_KEY, JSON.stringify(failed));
 
                 if (failed.length > 0) {
-                    Alert.alert('ลบไม่สำเร็จ', `ยังลบไม่ได้ ${failed.length} รายการ ลองใหม่อีกครั้ง`);
+                    AppAlert.alert('ลบไม่สำเร็จ', `ยังลบไม่ได้ ${failed.length} รายการ ลองใหม่อีกครั้ง`);
                 } else {
                     setActiveSession(null);
                     setMessages([]);
@@ -386,7 +405,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
     };
 
     const deleteSession = (id: string, title: string) => {
-        Alert.alert("ลบการสนทนา", `ลบ "${title}" ใช่หรือไม่?`, [
+        AppAlert.alert("ลบการสนทนา", `ลบ "${title}" ใช่หรือไม่?`, [
             { text: "ยกเลิก", style: "cancel" },
             { text: "ลบ", style: "destructive", onPress: async () => {
                 // ลบบนเซิร์ฟเวอร์ให้สำเร็จก่อน เพราะ loadSessions ยึดข้อมูลเซิร์ฟเวอร์เป็นหลัก
@@ -396,7 +415,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 } catch (e: any) {
                     // 404 = บนเซิร์ฟเวอร์ไม่มีอยู่แล้ว (ยังไม่เคยซิงค์) ถือว่าลบสำเร็จ
                     if (e?.status !== 404) {
-                        Alert.alert('ลบไม่สำเร็จ', e?.message || 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง');
+                        AppAlert.alert('ลบไม่สำเร็จ', e?.message || 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง');
                         return;
                     }
                 }
@@ -459,7 +478,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
 
             const response = await fetch(GEMINI_API_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: await aiHeaders(),
                 body: JSON.stringify({
                     contents: [
                         { role: 'user', parts: [{ text: SYSTEM_PROMPT }] },
@@ -490,7 +509,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 throw new Error(data.error.message);
             }
 
-            const botText = extractGeminiText(data) || "ขออภัยครับ ลองใหม่อีกครั้งนะครับ";
+            const botText = cleanAiText(extractGeminiText(data) || '') || "ขออภัยครับ ลองใหม่อีกครั้งนะครับ";
 
             const newBotMsg: Message = { id: (Date.now()+1).toString(), text: botText, sender: 'bot', timestamp: Date.now() };
             const finalMsgs = [...updatedMsgs, newBotMsg];
@@ -499,7 +518,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
             saveSession(finalMsgs);
         } catch (e) {
             console.error(e);
-            Alert.alert("ข้อผิดพลาด", "ไม่สามารถส่งข้อความได้ในขณะนี้");
+            AppAlert.alert("ข้อผิดพลาด", "ไม่สามารถส่งข้อความได้ในขณะนี้");
         } finally {
             setIsLoading(false);
         }
@@ -563,7 +582,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                     onBack={() => navigation.navigate('Main')}
                     rightAction={
                         <TouchableOpacity style={chatStyles.addBtnHeader} onPress={startFreshChat}>
-                            <Ionicons name="add" size={moderateScale(24)} color={theme.colors.primary} />
+                            <AppIcon name="add" size={moderateScale(24)} color={theme.colors.primary} />
                         </TouchableOpacity>
                     }
                 />
@@ -601,7 +620,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                         renderItem={({ item }) => (
                             <TouchableOpacity style={chatStyles.sessionCard} activeOpacity={0.7} onPress={() => openSession(item)}>
                                 <View style={chatStyles.sessionCardIcon}>
-                                    <MaterialCommunityIcons name="chat-outline" size={moderateScale(19)} color={theme.colors.primary} />
+                                    <AppIcon name="chat-outline" size={moderateScale(19)} color={theme.colors.primary} />
                                 </View>
                                 <View style={chatStyles.sessionCardBody}>
                                     <View style={chatStyles.sessionRowTop}>
@@ -610,14 +629,14 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                                     </View>
                                     <View style={chatStyles.sessionRowBottom}>
                                         <Text style={chatStyles.sessionCardLast} numberOfLines={1}>
-                                            {(item.lastMessage || '').replace(/\s+/g, ' ').trim() || 'ยังไม่มีข้อความ'}
+                                            {(item.lastMessage || '').split(ANALYSIS_TAG)[0].replace(/\s+/g, ' ').trim() || 'ยังไม่มีข้อความ'}
                                         </Text>
                                         <TouchableOpacity
                                             style={chatStyles.sessionDeleteBtn}
                                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                             onPress={() => deleteSession(item.id, item.title)}
                                         >
-                                            <Ionicons name="trash-outline" size={moderateScale(15)} color="#CBD5E1" />
+                                            <AppIcon name="trash-outline" size={moderateScale(15)} color="#CBD5E1" />
                                         </TouchableOpacity>
                                     </View>
                                 </View>
@@ -639,14 +658,15 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 onBack={goBackToList}
                 rightAction={
                     <TouchableOpacity onPress={() => deleteSession(activeSession?.id || '', activeSession?.title || 'แชท')} style={chatStyles.headerRightAction}>
-                        <Ionicons name="trash-outline" size={20} color={theme.colors.danger} />
+                        <AppIcon name="trash-outline" size={20} color={theme.colors.danger} />
                     </TouchableOpacity>
                 }
             />
             
             <KeyboardAvoidingView 
                 style={chatStyles.keyboardAvoid} 
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                // Android เป็น edge-to-edge หน้าจอไม่หดเองตอนคีย์บอร์ดขึ้น ต้องใช้ padding ด้วย ไม่งั้นช่องพิมพ์โดนคีย์บอร์ดบัง
+                behavior="padding"
                 keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 90 : 0}
             >
                 <FlatList
@@ -669,16 +689,46 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                                     <Text style={chatStyles.timeDividerText}>{formatRelative(item.timestamp!)}</Text>
                                 </View>
                             )}
-                            <View style={[chatStyles.messageWrapper, isU ? chatStyles.messageWrapperUser : chatStyles.messageWrapperBot]}>
-                                {!isU && <View style={chatStyles.botAvatar}><MaterialCommunityIcons name="robot-outline" size={16} color="#fff" /></View>}
-                                <View style={[chatStyles.messageBubble, isU ? chatStyles.userBubble : chatStyles.botBubble]}>
-                                    {item.imageUri && <Image source={{ uri: item.imageUri }} style={chatStyles.chatImage} />}
-                                    {isU
-                                        ? <Text style={[chatStyles.messageText, chatStyles.userText]}>{item.text}</Text>
-                                        : <MarkdownText text={item.text} />
-                                    }
-                                </View>
-                            </View>
+                            {(() => {
+                                // ข้อความผลวิเคราะห์จากการสแกน แสดงเป็นการ์ดพร้อมรูปและกรอบจุดด่าง
+                                const card = isU ? parseAnalysisMessage(item.text) : null;
+                                if (card) {
+                                    return (
+                                        <View style={chatStyles.analysisWrap}>
+                                            <AnalysisChatCard
+                                                imageUri={item.imageUri}
+                                                analysis={card}
+                                                onPressImage={item.imageUri ? () => setViewerImage({
+                                                    uri: item.imageUri!,
+                                                    spots: card.spots || [],
+                                                    caption: card.plantName || 'ภาพที่วิเคราะห์',
+                                                }) : undefined}
+                                            />
+                                        </View>
+                                    );
+                                }
+                                return (
+                                    <View style={[chatStyles.messageWrapper, isU ? chatStyles.messageWrapperUser : chatStyles.messageWrapperBot]}>
+                                        {!isU && <View style={chatStyles.botAvatar}><AppIcon name="robot-outline" size={moderateScale(15)} color={theme.colors.primary} /></View>}
+                                        <View style={[chatStyles.messageColumn, isU && chatStyles.messageColumnUser]}>
+                                            {/* รูปแยกออกจากบับเบิล ไม่จมอยู่ในกรอบสีเขียว */}
+                                            {item.imageUri && (
+                                                <TouchableOpacity activeOpacity={0.9} onPress={() => setViewerImage({ uri: item.imageUri! })}>
+                                                    <ChatImage uri={item.imageUri} />
+                                                </TouchableOpacity>
+                                            )}
+                                            {!!item.text && (
+                                                <View style={[chatStyles.messageBubble, isU ? chatStyles.userBubble : chatStyles.botBubble]}>
+                                                    {isU
+                                                        ? <Text style={[chatStyles.messageText, chatStyles.userText]}>{item.text}</Text>
+                                                        : <MarkdownText text={item.text} />
+                                                    }
+                                                </View>
+                                            )}
+                                        </View>
+                                    </View>
+                                );
+                            })()}
                           </>
                         );
                     }}
@@ -689,7 +739,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                 {isLoading && (
                     <View style={chatStyles.typingRow}>
                         <View style={chatStyles.botAvatar}>
-                            <MaterialCommunityIcons name="robot-happy-outline" size={moderateScale(15)} color="#fff" />
+                            <AppIcon name="robot-happy-outline" size={moderateScale(15)} color={theme.colors.primary} />
                         </View>
                         <View style={chatStyles.typingBubble}>
                             <TypingDots />
@@ -701,7 +751,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                     <View style={chatStyles.previewContainer}>
                         <Image source={{ uri: selectedImage }} style={chatStyles.previewImage} />
                         <TouchableOpacity style={chatStyles.removePreview} onPress={removeSelectedImage}>
-                            <Ionicons name="close-circle" size={24} color={theme.colors.danger} />
+                            <AppIcon name="close-circle" size={24} color={theme.colors.danger} />
                         </TouchableOpacity>
                     </View>
                 )}
@@ -717,7 +767,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                                 activeOpacity={0.7}
                                 onPress={() => { setSuggestions([]); sendMessage(q); }}
                             >
-                                <Ionicons name="help-circle-outline" size={moderateScale(14)} color="#64748B" />
+                                <AppIcon name="help-circle-outline" size={moderateScale(14)} color="#64748B" />
                                 <Text style={chatStyles.suggestText} numberOfLines={2}>{q}</Text>
                             </TouchableOpacity>
                         ))}
@@ -745,7 +795,7 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                                 style={chatStyles.attachItem}
                                 onPress={() => { setAttachMenuOpen(false); pickImage(); }}
                             >
-                                <Ionicons name="images-outline" size={moderateScale(17)} color={theme.colors.primary} />
+                                <AppIcon name="images-outline" size={moderateScale(17)} color={theme.colors.primary} />
                                 <Text style={chatStyles.attachItemText}>เลือกรูปจากคลัง</Text>
                             </TouchableOpacity>
                             <View style={chatStyles.attachDivider} />
@@ -753,17 +803,17 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                                 style={chatStyles.attachItem}
                                 onPress={() => { setAttachMenuOpen(false); takePhoto(); }}
                             >
-                                <Ionicons name="camera-outline" size={moderateScale(17)} color={theme.colors.primary} />
+                                <AppIcon name="camera-outline" size={moderateScale(17)} color={theme.colors.primary} />
                                 <Text style={chatStyles.attachItemText}>ถ่ายรูป</Text>
                             </TouchableOpacity>
                         </Animated.View>
                     </>
                 )}
 
-                <View style={[chatStyles.inputOuterContainer, { paddingBottom: Math.max(insets.bottom, verticalScale(12)) }]}>
+                <View style={[chatStyles.inputOuterContainer, { paddingBottom: keyboardVisible ? verticalScale(8) : Math.max(insets.bottom, verticalScale(12)) }]}>
                     {/* ปุ่มเดียวรวมทั้งเลือกรูปและถ่ายรูป กดแล้วค่อยเลือก */}
                     <TouchableOpacity style={chatStyles.mediaButton} onPress={() => setAttachMenuOpen(v => !v)}>
-                        <Ionicons name="add" size={moderateScale(22)} color={theme.colors.primary} />
+                        <AppIcon name="add" size={moderateScale(22)} color={theme.colors.primary} />
                     </TouchableOpacity>
                     <View style={chatStyles.inputContainer}>
                         <TextInput
@@ -779,11 +829,17 @@ const ChatScreen: React.FC = ({ navigation, route }: any) => {
                             onPress={() => sendMessage()}
                             disabled={(!inputText.trim() && !selectedImage) || isLoading}
                         >
-                            <Ionicons name="send" size={moderateScale(20)} color="#fff" />
+                            <AppIcon name="send" size={moderateScale(20)} color="#fff" />
                         </TouchableOpacity>
                     </View>
                 </View>
             </KeyboardAvoidingView>
+
+            <ImageViewer
+                visible={!!viewerImage}
+                images={viewerImage ? [viewerImage] : []}
+                onClose={() => setViewerImage(null)}
+            />
         </View>
     );
 };

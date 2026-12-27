@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import Text from '../components/CustomText';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from './AppIcon';
 import { useNavigation } from '@react-navigation/native';
 import { theme } from '../styles/theme';
 import { AuthUser } from '../services/api';
@@ -41,7 +41,7 @@ export default function ActionBar({
                         onPress={onBack ?? (() => navigation.goBack())}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="chevron-back" size={moderateScale(22)} color={theme.colors.text} />
+                        <AppIcon name="chevron-back" size={moderateScale(22)} color={theme.colors.text} />
                     </TouchableOpacity>
                 ) : (
                     <TouchableOpacity
@@ -92,7 +92,7 @@ export default function ActionBar({
                         onPress={() => navigation.navigate('CameraAlerts' as never)}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="notifications-outline" size={moderateScale(20)} color={theme.colors.text} />
+                        <AppIcon name="notifications-outline" size={moderateScale(20)} color={theme.colors.text} />
                     </TouchableOpacity>
                 )}
             </View>

@@ -21,14 +21,9 @@ export const historyStyles = StyleSheet.create({
 
     // ── Card ──
     card: {
-        backgroundColor: theme.colors.white,
+        backgroundColor: '#F8FAFC',
         borderRadius: scale(14),
         marginBottom: verticalScale(12),
-        elevation: 2,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.06,
-        shadowRadius: 4,
         overflow: 'hidden',
     },
     cardHeader: {

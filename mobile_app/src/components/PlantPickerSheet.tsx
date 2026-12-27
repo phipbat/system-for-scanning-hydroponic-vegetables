@@ -1,18 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { View, Modal, Pressable, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Modal, Pressable, TouchableOpacity, ScrollView, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
+import AppIcon from './AppIcon';
 import Text from './CustomText';
 import TextInput from './CustomTextInput';
-import { fetchPlants, createPlant, PlantRecord } from '../services/api';
+import { fetchPlants, fetchFarms, createPlant, PlantRecord, FarmRecord } from '../services/api';
 import { plantPickerStyles as styles } from '../styles/plantPickerStyles';
 import { theme } from '../styles/theme';
-import { moderateScale } from '../utils/responsive';
+import { plantCode } from '../utils/plantCode';
+import { moderateScale, verticalScale } from '../utils/responsive';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppAlert } from './AppAlert';
 
 type Props = {
     visible: boolean;
     selectedId?: number | null;
     onClose: () => void;
     onSelect: (plant: PlantRecord | null) => void;
+    title?: string;
+    subtitle?: string;
 };
 
 /**
@@ -21,11 +26,14 @@ type Props = {
  * ทุกการวิเคราะห์ต้องรู้ว่าเป็นของแปลงไหน ไม่งั้นประวัติที่สแกนวันละหลายครั้งจะปนกัน
  * และหน้าการเจริญเติบโตก็ไม่มีทางรู้ว่าค่าไหนเป็นของต้นใด
  */
-export default function PlantPickerSheet({ visible, selectedId, onClose, onSelect }: Props) {
+export default function PlantPickerSheet({ visible, selectedId, onClose, onSelect, title, subtitle }: Props) {
+    const insets = useSafeAreaInsets();
     const [plants, setPlants] = useState<PlantRecord[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [newName, setNewName] = useState('');
     const [isCreating, setIsCreating] = useState(false);
+    const [farms, setFarms] = useState<FarmRecord[]>([]);
+    const [farmId, setFarmId] = useState<number | null>(null);
 
     useEffect(() => {
         if (!visible) return;
@@ -34,10 +42,15 @@ export default function PlantPickerSheet({ visible, selectedId, onClose, onSelec
         (async () => {
             setIsLoading(true);
             try {
-                const data = await fetchPlants();
-                if (alive) setPlants(data);
+                const [farmList, data] = await Promise.all([fetchFarms(), fetchPlants()]);
+                if (!alive) return;
+                setFarms(farmList);
+                setPlants(data);
+                // เปิดที่ฟาร์มของต้นที่เลือกอยู่ ถ้ายังไม่ได้เลือกใช้ฟาร์มแรก
+                const current = data.find(p => p.id === selectedId);
+                setFarmId(prev => prev ?? current?.farm_id ?? farmList[0]?.id ?? null);
             } catch (e) {
-                if (alive) Alert.alert('ผิดพลาด', 'โหลดรายการแปลงไม่สำเร็จ');
+                if (alive) AppAlert.alert('ผิดพลาด', 'โหลดรายการต้นไม่สำเร็จ');
             } finally {
                 if (alive) setIsLoading(false);
             }
@@ -46,13 +59,23 @@ export default function PlantPickerSheet({ visible, selectedId, onClose, onSelec
         return () => { alive = false; };
     }, [visible]);
 
+    // ฟาร์ม id 0 = เซิร์ฟเวอร์ยังไม่มีระบบฟาร์ม แสดงทุกต้น
+    const farmPlants = farmId ? plants.filter(p => p.farm_id === farmId) : plants;
+    const farmName = farms.find(f => f.id === farmId)?.name;
+
     const handleCreate = async () => {
         const name = newName.trim();
         if (!name || isCreating) return;
+        // ชื่อซ้ำทำให้แยกต้นไม่ออก ให้ตั้งชื่อใหม่ (เซิร์ฟเวอร์ก็เช็กซ้ำอีกชั้น)
+        const dup = plants.find(p => p.name.trim().toLowerCase() === name.toLowerCase());
+        if (dup) {
+            AppAlert.alert('ชื่อซ้ำ', `มีต้นชื่อ "${dup.name}" แล้ว (รหัส ${plantCode(dup.id)})\nเลือกต้นนั้นจากรายการ หรือตั้งชื่อใหม่`);
+            return;
+        }
 
         setIsCreating(true);
         try {
-            const res = await createPlant({ name });
+            const res = await createPlant({ name, ...(farmId ? { farm_id: farmId } : {}) });
             const created: PlantRecord | undefined = res?.data;
             setNewName('');
             if (created) {
@@ -63,7 +86,7 @@ export default function PlantPickerSheet({ visible, selectedId, onClose, onSelec
                 setPlants(await fetchPlants());
             }
         } catch (e: any) {
-            Alert.alert('สร้างไม่สำเร็จ', e?.message || 'ลองใหม่อีกครั้ง');
+            AppAlert.alert('สร้างไม่สำเร็จ', e?.message || 'ลองใหม่อีกครั้ง');
         } finally {
             setIsCreating(false);
         }
@@ -77,19 +100,46 @@ export default function PlantPickerSheet({ visible, selectedId, onClose, onSelec
     };
 
     return (
-        <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+        <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+            {/* ดันแผ่นเลือกแปลงขึ้นตามคีย์บอร์ด ไม่งั้นช่องพิมพ์ชื่อแปลงใหม่โดนบัง */}
+            <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
             <Pressable style={styles.overlay} onPress={onClose}>
-                <Pressable style={styles.sheet} onPress={() => {}}>
+                <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + verticalScale(12) }]} onPress={() => {}}>
                     <View style={styles.grabber} />
-                    <Text style={styles.title}>บันทึกผลลงแปลงไหน</Text>
+                    <Text style={styles.title}>{title ?? 'ผลนี้เป็นของต้นไหน'}</Text>
                     <Text style={styles.subtitle}>
-                        เลือกแปลงเพื่อให้ผลวิเคราะห์ไปต่อกับประวัติของต้นเดิม ไม่ปนกับต้นอื่น
+                        {subtitle ?? 'สแกนครั้งละ 1 ต้น เลือกต้นให้ตรง ผลจะต่อกับประวัติของต้นนั้นต้นเดียว ไม่ปนกับต้นอื่น'}
                     </Text>
+
+                    {farms.length > 1 && (
+                        <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerStyle={styles.farmRow}
+                            style={styles.farmScroll}
+                        >
+                            {farms.map(farm => {
+                                const active = farm.id === farmId;
+                                return (
+                                    <TouchableOpacity
+                                        key={farm.id}
+                                        style={[styles.farmChip, active && styles.farmChipActive]}
+                                        onPress={() => setFarmId(farm.id)}
+                                    >
+                                        <AppIcon name="farm" size={moderateScale(14)} color={active ? theme.colors.primary : '#94A3B8'} />
+                                        <Text style={[styles.farmChipText, active && styles.farmChipTextActive]} numberOfLines={1}>
+                                            {farm.name}
+                                        </Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </ScrollView>
+                    )}
 
                     <View style={styles.createRow}>
                         <TextInput
                             style={styles.createInput}
-                            placeholder="สร้างแปลงใหม่ เช่น แปลง A แถว 1"
+                            placeholder={farmName ? `เพิ่มต้นใหม่ใน ${farmName}` : "เพิ่มต้นใหม่ เช่น กรีนโอ๊ค แถว A ต้นที่ 1"}
                             placeholderTextColor="#98A2AE"
                             value={newName}
                             onChangeText={setNewName}
@@ -113,11 +163,11 @@ export default function PlantPickerSheet({ visible, selectedId, onClose, onSelec
                         </View>
                     ) : (
                         <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-                            {plants.length === 0 && (
-                                <Text style={styles.emptyText}>ยังไม่มีแปลง พิมพ์ชื่อด้านบนเพื่อสร้างแปลงแรก</Text>
+                            {farmPlants.length === 0 && (
+                                <Text style={styles.emptyText}>ยังไม่มีต้นในฟาร์มนี้ พิมพ์ชื่อด้านบนเพื่อเพิ่มต้นแรก ระบบจะออกรหัสประจำต้นให้อัตโนมัติ</Text>
                             )}
 
-                            {plants.map(plant => {
+                            {farmPlants.map(plant => {
                                 const active = plant.id === selectedId;
                                 return (
                                     <TouchableOpacity
@@ -126,35 +176,25 @@ export default function PlantPickerSheet({ visible, selectedId, onClose, onSelec
                                         activeOpacity={0.7}
                                         onPress={() => { onSelect(plant); onClose(); }}
                                     >
+                                        <View style={styles.codeTag}>
+                                            <Text style={styles.codeTagText}>{plantCode(plant.id)}</Text>
+                                        </View>
                                         <View style={styles.rowBody}>
                                             <Text style={styles.rowName} numberOfLines={1}>{plant.name}</Text>
                                             <Text style={styles.rowMeta} numberOfLines={1}>{meta(plant)}</Text>
                                         </View>
                                         {active && (
-                                            <Ionicons name="checkmark-circle" size={moderateScale(18)} color={theme.colors.primary} />
+                                            <AppIcon name="checkmark-circle" size={moderateScale(18)} color={theme.colors.primary} />
                                         )}
                                     </TouchableOpacity>
                                 );
                             })}
 
-                            {/* เลือกไม่ระบุได้ แต่ต้องเป็นการตัดสินใจ ไม่ใช่ค่าเริ่มต้นที่ไหลผ่านไปเงียบๆ */}
-                            <TouchableOpacity
-                                style={[styles.row, selectedId == null && styles.rowActive]}
-                                activeOpacity={0.7}
-                                onPress={() => { onSelect(null); onClose(); }}
-                            >
-                                <View style={styles.rowBody}>
-                                    <Text style={styles.rowName}>ไม่ระบุแปลง</Text>
-                                    <Text style={styles.rowMeta}>บันทึกไว้ในประวัติรวม ไม่เข้ากราฟการเติบโตของต้นใด</Text>
-                                </View>
-                                {selectedId == null && (
-                                    <Ionicons name="checkmark-circle" size={moderateScale(18)} color={theme.colors.primary} />
-                                )}
-                            </TouchableOpacity>
                         </ScrollView>
                     )}
                 </Pressable>
             </Pressable>
+            </KeyboardAvoidingView>
         </Modal>
     );
 }

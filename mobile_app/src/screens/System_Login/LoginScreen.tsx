@@ -7,7 +7,7 @@ import {
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
 import AppButton from '../../components/AppButton';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import AppIcon from '../../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiLogin } from '../../services/api';
 import { loginStyles as styles } from '../../styles/loginStyles';
@@ -54,9 +54,9 @@ const LoginScreen: React.FC = ({ navigation }: any) => {
                     {/* Logo & Header */}
                     <View style={styles.logoContainer}>
                         <View style={styles.iconCircle}>
-                            <MaterialCommunityIcons name="sprout" size={64} color="#2E7D32" />
+                            <AppIcon name="sprout" size={64} color="#2E7D32" />
                         </View>
-                        <Text style={styles.title}>PlantoEye</Text>
+                        <Text style={styles.title}>PlantoBox</Text>
                         <Text style={styles.subtitle}>เข้าสู่ระบบเพื่อใช้งานระบบติดตามพืช</Text>
                     </View>
 
@@ -65,7 +65,7 @@ const LoginScreen: React.FC = ({ navigation }: any) => {
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>อีเมล</Text>
                             <View style={[styles.inputWrapper, isEmailFocused && styles.inputWrapperActive]}>
-                                <Ionicons name="mail-outline" size={20} color={isEmailFocused ? "#2E7D32" : "#999"} style={styles.inputIcon} />
+                                <AppIcon name="mail-outline" size={20} color={isEmailFocused ? "#2E7D32" : "#999"} style={styles.inputIcon} />
                                 <TextInput
                                     style={styles.input}
                                     placeholder="your-email@example.com"
@@ -84,7 +84,7 @@ const LoginScreen: React.FC = ({ navigation }: any) => {
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>รหัสผ่าน</Text>
                             <View style={[styles.inputWrapper, isPasswordFocused && styles.inputWrapperActive]}>
-                                <Ionicons name="lock-closed-outline" size={20} color={isPasswordFocused ? "#2E7D32" : "#999"} style={styles.inputIcon} />
+                                <AppIcon name="lock-closed-outline" size={20} color={isPasswordFocused ? "#2E7D32" : "#999"} style={styles.inputIcon} />
                                 <TextInput
                                     style={styles.input}
                                     placeholder="••••••••"
@@ -100,7 +100,7 @@ const LoginScreen: React.FC = ({ navigation }: any) => {
                                     style={styles.eyeIcon}
                                     onPress={() => setShowPassword(!showPassword)}
                                 >
-                                    <Ionicons name={showPassword ? "eye-outline" : "eye-off-outline"} size={22} color="#999" />
+                                    <AppIcon name={showPassword ? "eye-outline" : "eye-off-outline"} size={22} color="#999" />
                                 </TouchableOpacity>
                             </View>
                         </View>

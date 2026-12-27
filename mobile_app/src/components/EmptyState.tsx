@@ -1,6 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AppIcon from './AppIcon';
 import Text from './CustomText';
 import AppButton from './AppButton';
 import { scale, verticalScale, fontScale, moderateScale } from '../utils/responsive';
@@ -32,7 +33,7 @@ export default function EmptyState({
 }: Props) {
     return (
         <View style={styles.container}>
-            {illustration ?? <Ionicons name={icon} size={moderateScale(64)} color="#CBD5E1" />}
+            {illustration ?? <AppIcon name={icon} size={moderateScale(64)} color="#CBD5E1" />}
 
             <Text style={styles.title}>{title}</Text>
             {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}

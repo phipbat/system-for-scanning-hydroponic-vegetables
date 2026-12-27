@@ -1,0 +1,277 @@
+// แปลงมาจาก server/prisma/schema.prisma (MySQL) ให้ใช้กับ Cloudflare D1 (SQLite)
+// โครงตาราง ชื่อคอลัมน์ และความสัมพันธ์เหมือนเดิมทุกอย่าง ตัดแค่ชนิดข้อมูลเฉพาะของ MySQL (@db.*) ออก
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "cloudflare"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model camera_analyses {
+  id                     BigInt                   @id @default(autoincrement())
+  user_id                BigInt?
+  camera_id              BigInt?
+  plant_id               BigInt?
+  plant_name             String
+  identified_species     String?
+  health_status          String
+  ph_value               Decimal?
+  ec_value               Decimal?
+  plant_height           Decimal?
+  canopy_width           Decimal?
+  leaf_width             Decimal?
+  leaf_count             Int?
+  fresh_weight_with_root Decimal?
+  color_green_dark       Decimal?
+  color_green_light      Decimal?
+  color_yellow           Decimal?
+  color_brown            Decimal?
+  leaf_colors            String?
+  result_json            String?
+  diagnosis_summary      String?
+  diagnosis_details      String?
+  recommendation         String?
+  confidence             Decimal                  @default(0.00)
+  severity               String                   @default("Normal")
+  source                 String                   @default("Camera Backend")
+  image_path             String?
+  timestamp              DateTime                 @default(now())
+  created_at             DateTime?
+  updated_at             DateTime?
+  cameras                cameras?                 @relation(fields: [camera_id], references: [id], onUpdate: Restrict)
+  plants                 plants?                  @relation(fields: [plant_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  users                  users?                   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  camera_analysis_images camera_analysis_images[]
+
+  @@index([camera_id], map: "camera_analyses_camera_id_foreign")
+  @@index([plant_id], map: "camera_analyses_plant_id_foreign")
+  @@index([timestamp], map: "camera_analyses_timestamp_index")
+  @@index([user_id], map: "camera_analyses_user_id_foreign")
+}
+
+model cameras {
+  id                    BigInt                  @id @default(autoincrement())
+  user_id               BigInt?
+  farm_id               BigInt?
+  name                  String
+  location              String?
+  ip_address            String?
+  port                  Int                     @default(554)
+  username              String?
+  password              String?
+  stream_path           String?
+  stream_url            String?
+  connection_type       cameras_connection_type @default(RTSP)
+  status                cameras_status          @default(active)
+  last_heartbeat        DateTime?
+  created_at            DateTime?
+  updated_at            DateTime?
+  auto_interval_minutes Int?
+  auto_last_run_at      DateTime?
+  auto_times            String?
+  camera_analyses       camera_analyses[]
+  farms                 farms?                  @relation(fields: [farm_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  users                 users?                  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  plants                plants[]
+
+  @@index([farm_id], map: "cameras_farm_id_foreign")
+  @@index([user_id], map: "cameras_user_id_foreign")
+}
+
+model chat_messages {
+  id              String               @id
+  chat_session_id String
+  text            String
+  sender          chat_messages_sender
+  image_path      String?
+  timestamp       BigInt
+  created_at      DateTime?
+  updated_at      DateTime?
+  chat_sessions   chat_sessions        @relation(fields: [chat_session_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([chat_session_id], map: "chat_messages_chat_session_id_foreign")
+}
+
+model chat_sessions {
+  id            String          @id
+  user_id       BigInt
+  plant_id      BigInt?
+  title         String
+  last_message  String?
+  timestamp     BigInt
+  created_at    DateTime?
+  updated_at    DateTime?
+  chat_messages chat_messages[]
+  plants        plants?         @relation(fields: [plant_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  users         users           @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([user_id], map: "chat_sessions_user_id_foreign")
+  @@index([plant_id], map: "chat_sessions_plant_id_foreign")
+}
+
+model failed_jobs {
+  id         BigInt   @id @default(autoincrement())
+  uuid       String   @unique(map: "failed_jobs_uuid_unique")
+  connection String
+  queue      String
+  payload    String
+  exception  String
+  failed_at  DateTime @default(now())
+}
+
+model farms {
+  id         BigInt    @id @default(autoincrement())
+  user_id    BigInt
+  name       String
+  location   String?
+  status     String    @default("active")
+  created_at DateTime?
+  updated_at DateTime?
+  cameras    cameras[]
+  plants     plants[]
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([user_id], map: "farms_user_id_foreign")
+}
+
+model migrations {
+  id        Int    @id @default(autoincrement())
+  migration String
+  batch     Int
+}
+
+model notifications {
+  id                 BigInt    @id @default(autoincrement())
+  user_id            BigInt
+  camera_analysis_id BigInt?
+  title              String
+  message            String
+  is_read            Boolean   @default(false)
+  type               String    @default("alert")
+  created_at         DateTime?
+  updated_at         DateTime?
+  users              users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([user_id], map: "notifications_user_id_foreign")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model password_resets {
+  email      String
+  token      String
+  created_at DateTime?
+
+  @@index([email], map: "password_resets_email_index")
+  @@ignore
+}
+
+model personal_access_tokens {
+  id             BigInt    @id @default(autoincrement())
+  tokenable_type String
+  tokenable_id   BigInt
+  name           String
+  token          String    @unique(map: "personal_access_tokens_token_unique")
+  abilities      String?
+  last_used_at   DateTime?
+  created_at     DateTime?
+  updated_at     DateTime?
+
+  @@index([tokenable_type, tokenable_id], map: "personal_access_tokens_tokenable_type_tokenable_id_index")
+}
+
+model plants {
+  id              BigInt            @id @default(autoincrement())
+  user_id         BigInt?
+  camera_id       BigInt?
+  farm_id         BigInt?
+  name            String
+  species         String?
+  variety         String?
+  location        String?
+  system_type     String            @default("NFT")
+  ph_target       Decimal           @default(6.0)
+  ec_target       Decimal           @default(1.50)
+  planted_at      DateTime?
+  status          plants_status     @default(growing)
+  created_at      DateTime?
+  updated_at      DateTime?
+  camera_analyses camera_analyses[]
+  chat_sessions   chat_sessions[]
+  cameras         cameras?          @relation(fields: [camera_id], references: [id], onUpdate: Restrict)
+  users           users?            @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  farms           farms?            @relation(fields: [farm_id], references: [id], onDelete: SetNull, onUpdate: Restrict)
+
+  @@index([user_id], map: "plants_user_id_foreign")
+  @@index([farm_id], map: "plants_farm_id_foreign")
+  @@index([camera_id], map: "plants_camera_id_foreign")
+}
+
+model settings {
+  id         BigInt    @id @default(autoincrement())
+  key        String    @unique(map: "settings_key_unique")
+  value      String?
+  group      String    @default("system")
+  created_at DateTime?
+  updated_at DateTime?
+}
+
+model users {
+  id                BigInt            @id @default(autoincrement())
+  name              String
+  display_name      String?
+  email             String            @unique(map: "users_email_unique")
+  email_verified_at DateTime?
+  password          String
+  push_token        String?
+  role              String            @default("user")
+  profile_image     String?
+  remember_token    String?
+  created_at        DateTime?
+  updated_at        DateTime?
+  camera_analyses   camera_analyses[]
+  cameras           cameras[]
+  chat_sessions     chat_sessions[]
+  farms             farms[]
+  notifications     notifications[]
+  plants            plants[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model camera_analysis_images {
+  id                 BigInt          @id @default(autoincrement())
+  camera_analysis_id BigInt
+  image_path         String
+  spot               Int             @default(1)
+  sort_order         Int             @default(0)
+  created_at         DateTime?
+  updated_at         DateTime?
+  camera_analyses    camera_analyses @relation(fields: [camera_analysis_id], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([camera_analysis_id], map: "camera_analysis_images_analysis_id_foreign")
+}
+
+enum chat_messages_sender {
+  user
+  bot
+}
+
+enum plants_status {
+  growing
+  harvested
+  dead
+}
+
+enum cameras_connection_type {
+  RTSP
+  HTTP
+  ONVIF
+}
+
+enum cameras_status {
+  active
+  inactive
+  offline
+}

@@ -58,6 +58,19 @@ export const plantPickerStyles = StyleSheet.create({
     rowBody: {
         flex: 1,
     },
+    // ป้ายรหัสประจำต้น (P-0001) ใช้แยกต้นที่ชื่อคล้ายกัน
+    codeTag: {
+        paddingHorizontal: scale(7),
+        paddingVertical: verticalScale(3),
+        borderRadius: scale(6),
+        backgroundColor: '#EEF6EF',
+    },
+    codeTagText: {
+        fontSize: fontScale(10),
+        fontWeight: 'bold',
+        color: '#2E7D32',
+        letterSpacing: 0.3,
+    },
     rowName: {
         fontSize: fontScale(12.5),
         fontWeight: 'bold',
@@ -67,6 +80,39 @@ export const plantPickerStyles = StyleSheet.create({
         fontSize: fontScale(10.5),
         color: '#64748B',
         marginTop: verticalScale(2),
+    },
+
+    // แถบเลือกฟาร์ม (มีเมื่อมีมากกว่า 1 ฟาร์ม)
+    farmScroll: {
+        flexGrow: 0,
+        marginBottom: verticalScale(8),
+    },
+    farmRow: {
+        gap: scale(8),
+    },
+    farmChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(5),
+        paddingHorizontal: scale(12),
+        height: verticalScale(32),
+        borderRadius: scale(16),
+        borderWidth: 1,
+        borderColor: '#E5E9EE',
+        backgroundColor: '#ffffff',
+    },
+    farmChipActive: {
+        borderColor: '#C8E6C9',
+        backgroundColor: theme.colors.primaryLight,
+    },
+    farmChipText: {
+        fontSize: fontScale(11.5),
+        color: '#64748B',
+        maxWidth: scale(140),
+    },
+    farmChipTextActive: {
+        color: theme.colors.primaryDark,
+        fontWeight: 'bold',
     },
 
     // ช่องสร้างแปลงใหม่ในแผ่นเดียวกัน จะได้ไม่ต้องออกไปหน้าอื่นกลางทางสแกน

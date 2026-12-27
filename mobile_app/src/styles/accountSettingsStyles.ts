@@ -29,15 +29,10 @@ export const accountSettingsStyles = StyleSheet.create({
     },
     // การ์ดไม่มีกรอบ ใช้เงาบางๆ แยกตัวจากพื้นขาว เหมือนหน้าแรก
     card: {
-        backgroundColor: '#ffffff',
+        backgroundColor: '#F8FAFC',
         borderRadius: scale(16),
         padding: scale(14),
         marginBottom: verticalScale(18),
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 10,
     },
 
     inputGroup: {

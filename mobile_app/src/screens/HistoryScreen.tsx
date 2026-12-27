@@ -2,13 +2,13 @@
 import React, { useState, useCallback } from 'react';
 import {
     View, TouchableOpacity,
-    FlatList, Image, Alert, Platform, StatusBar
+    FlatList, Image, Platform, StatusBar
 } from 'react-native';
 import Text from '../components/CustomText';
 import EmptyState from '../components/EmptyState';
 import AppButton from '../components/AppButton';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ActionBar from '../components/ActionBar';
@@ -16,6 +16,7 @@ import { historyStyles as styles } from '../styles/historyStyles';
 import { verticalScale } from '../utils/responsive';
 import { apiDeleteAnalysis, apiCheckDeletedRecords } from '../services/api';
 import { formatDateTime } from '../utils/format';
+import { AppAlert } from '../components/AppAlert';
 
 const STORAGE_KEY = '@analysis_history';
 
@@ -114,7 +115,7 @@ const HistoryScreen: React.FC = ({ navigation }: any) => {
     };
 
     const deleteRecord = (id: string, serverId?: number | null) => {
-        Alert.alert('ยืนยันการลบ', 'ต้องการลบรายการนี้หรือไม่?', [
+        AppAlert.alert('ยืนยันการลบ', 'ต้องการลบรายการนี้หรือไม่?', [
             { text: 'ยกเลิก', style: 'cancel' },
             {
                 text: 'ลบ', style: 'destructive', onPress: async () => {
@@ -136,7 +137,7 @@ const HistoryScreen: React.FC = ({ navigation }: any) => {
     };
 
     const clearAll = () => {
-        Alert.alert('ลบทั้งหมด', 'ต้องการลบประวัติทั้งหมดหรือไม่?', [
+        AppAlert.alert('ลบทั้งหมด', 'ต้องการลบประวัติทั้งหมดหรือไม่?', [
             { text: 'ยกเลิก', style: 'cancel' },
             {
                 text: 'ลบทั้งหมด', style: 'destructive', onPress: async () => {
@@ -170,11 +171,11 @@ const HistoryScreen: React.FC = ({ navigation }: any) => {
                     />
                     <View style={styles.cardInfo}>
                         <Text style={styles.cardDate}>
-                            <Ionicons name="time-outline" size={13} color="#888" />  {item.date}
+                            <AppIcon name="time-outline" size={13} color="#888" />  {item.date}
                         </Text>
                         <Text style={styles.cardPreview} numberOfLines={2}>{preview}</Text>
                     </View>
-                    <Ionicons
+                    <AppIcon
                         name={isExpanded ? 'chevron-up' : 'chevron-down'}
                         size={20} color="#999"
                     />
@@ -203,7 +204,7 @@ const HistoryScreen: React.FC = ({ navigation }: any) => {
                                 style={styles.deleteButton}
                                 onPress={() => deleteRecord(item.id, item.serverId)}
                             >
-                                <Ionicons name="trash-outline" size={16} color="#E53935" />
+                                <AppIcon name="trash-outline" size={16} color="#E53935" />
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -222,7 +223,7 @@ const HistoryScreen: React.FC = ({ navigation }: any) => {
                 rightAction={
                     history.length > 0 ? (
                         <TouchableOpacity onPress={clearAll} style={styles.clearBtnDark}>
-                            <Ionicons name="trash-outline" size={22} color="#E53935" />
+                            <AppIcon name="trash-outline" size={22} color="#E53935" />
                         </TouchableOpacity>
                     ) : <View style={{ width: 40 }} />
                 }

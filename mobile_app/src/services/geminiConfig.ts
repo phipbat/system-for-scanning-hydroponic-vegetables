@@ -1,12 +1,23 @@
-// อ่านค่าจาก .env ซึ่ง git ไม่เก็บ — ไฟล์นี้ถูก commit ขึ้น repo
-// ถ้าฝัง key ไว้ตรงนี้เหมือนเดิม key จะติดไปกับประวัติ git ทุกครั้ง
-export const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY ?? '';
+import { API_BASE_URL, getToken } from './api';
 
-// gemini-2.5-flash ถูกปิดสำหรับ API key ที่สร้างใหม่แล้ว (Google ตอบ 404)
-export const GEMINI_MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL ?? 'gemini-3.6-flash';
+/*
+ * AI ทั้งหมดเรียกผ่านเซิร์ฟเวอร์ของเรา (POST /api/ai/generate)
+ * เซิร์ฟเวอร์ส่งต่อไปที่ URU AI Space (https://aispace.uru.ac.th) ด้วย key ที่เก็บเป็น Worker secret
+ * key จึงไม่ติดไปกับแอป (EXPO_PUBLIC_* ทุกตัวถูกฝังลงในแอป ใครแกะแอปก็เห็น)
+ *
+ * เซิร์ฟเวอร์รับ/ตอบรูปแบบเดียวกับ Gemini generateContent หน้าจอเดิมจึงส่ง body แบบเดิมได้
+ */
+export const GEMINI_API_URL = `${API_BASE_URL}/api/ai/generate`;
 
-// สร้าง URL สำหรับใช้งานกับ API อัตโนมัติ
-export const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+/** header สำหรับเรียก AI ต้องแนบ token ผู้ใช้ เพราะเซิร์ฟเวอร์ให้เฉพาะคนที่ล็อกอินแล้ว */
+export const aiHeaders = async (): Promise<Record<string, string>> => {
+    const token = await getToken();
+    return {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+};
 
 /**
  * ดึงข้อความจากคำตอบของ Gemini

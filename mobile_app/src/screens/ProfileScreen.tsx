@@ -1,14 +1,16 @@
 // ไฟล์สำหรับหน้า ProfileScreen (หน้าข้อมูลส่วนตัวและการตั้งค่า)
 import React, { useCallback, useState } from 'react';
-import { View, ScrollView, TouchableOpacity, Image, Alert, StatusBar, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, StatusBar, ActivityIndicator } from 'react-native';
 import Text from '../components/CustomText';
 import AppButton from '../components/AppButton';
 import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../styles/theme';
 import { profileStyles as styles } from '../styles/profileStyles';
 import { getUser, removeToken, AuthUser, fetchPlants, fetchCameraAlerts } from '../services/api';
+import { AppAlert } from '../components/AppAlert';
 
 type MenuEntry = {
     icon: keyof typeof Ionicons.glyphMap;
@@ -61,7 +63,7 @@ const ProfileScreen: React.FC = ({ navigation }: any) => {
     };
 
     const handleLogout = () => {
-        Alert.alert('ออกจากระบบ', 'คุณต้องการออกจากระบบใช่หรือไม่?', [
+        AppAlert.alert('ออกจากระบบ', 'คุณต้องการออกจากระบบใช่หรือไม่?', [
             { text: 'ยกเลิก', style: 'cancel' },
             {
                 text: 'ยืนยัน',
@@ -107,7 +109,7 @@ const ProfileScreen: React.FC = ({ navigation }: any) => {
                             style={styles.avatar}
                         />
                         <View style={styles.editBadge}>
-                            <Ionicons name="camera" size={11} color="#fff" />
+                            <AppIcon name="camera" size={11} color="#fff" />
                         </View>
                     </TouchableOpacity>
 
@@ -125,7 +127,7 @@ const ProfileScreen: React.FC = ({ navigation }: any) => {
                         onPress={() => navigation.navigate('AccountSettings')}
                         activeOpacity={0.7}
                     >
-                        <Ionicons name="create-outline" size={18} color={theme.colors.primary} />
+                        <AppIcon name="create-outline" size={18} color={theme.colors.primary} />
                     </TouchableOpacity>
                 </View>
 
@@ -161,9 +163,9 @@ const ProfileScreen: React.FC = ({ navigation }: any) => {
                                         activeOpacity={0.6}
                                         onPress={() => navigation.navigate(item.screen)}
                                     >
-                                        <Ionicons name={item.icon} size={19} color={theme.colors.primary} />
+                                        <AppIcon name={item.icon} size={19} color={theme.colors.primary} />
                                         <Text style={styles.menuLabel}>{item.title}</Text>
-                                        <Ionicons name="chevron-forward" size={16} color="#C7CDD4" />
+                                        <AppIcon name="chevron-forward" size={16} color="#C7CDD4" />
                                     </TouchableOpacity>
                                 </React.Fragment>
                             ))}
@@ -171,9 +173,11 @@ const ProfileScreen: React.FC = ({ navigation }: any) => {
                     </View>
                 ))}
 
+                {/* ปิดระบบผู้ใช้ชั่วคราว จึงซ่อนปุ่มออกจากระบบ
                 <View style={styles.logoutContainer}>
                     <AppButton title="ออกจากระบบ" icon="power-outline" variant="danger" onPress={handleLogout} />
                 </View>
+                */}
             </ScrollView>
         </View>
     );

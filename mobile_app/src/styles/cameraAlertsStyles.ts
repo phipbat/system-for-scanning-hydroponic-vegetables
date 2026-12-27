@@ -37,16 +37,11 @@ export const cameraAlertsStyles = StyleSheet.create({
 
     // ── Card ──
     card: {
-        backgroundColor: theme.colors.white,
+        backgroundColor: '#F8FAFC',
         borderRadius: scale(16),
         marginBottom: verticalScale(16),
         flexDirection: 'row',
         overflow: 'hidden',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        elevation: 3,
     },
     cardBorder: {
         width: scale(6),

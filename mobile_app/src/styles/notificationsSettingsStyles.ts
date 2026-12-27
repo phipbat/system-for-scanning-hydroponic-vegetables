@@ -13,12 +13,10 @@ export const notificationsSettingsStyles = StyleSheet.create({
     },
     notifCard: {
         flexDirection: 'row',
-        backgroundColor: '#ffffff',
+        backgroundColor: '#F8FAFC',
         borderRadius: scale(16),
         padding: scale(16),
         marginBottom: verticalScale(12),
-        borderWidth: 1,
-        borderColor: 'rgba(0,0,0,0.03)',
         alignItems: 'center',
     },
     unreadCard: {

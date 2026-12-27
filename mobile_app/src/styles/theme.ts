@@ -14,6 +14,13 @@ export const theme = {
         overlay: 'rgba(0, 0, 0, 0.5)',
         light: '#F5F5F5',
         primaryDark: '#1B5E20',
+        // สีเสริมโทนอ่อน (พื้นพาสเทล + สีเข้มของโทนเดียวกันสำหรับไอคอน/ตัวอักษร) ให้แอปมีสีสันแบบไม่ฉูดฉาด
+        softGreen: '#EAF6EC', softGreenInk: '#2E7D32',
+        softPurple: '#F0EBFA', softPurpleInk: '#6B4FB8',
+        softOrange: '#FFF2E2', softOrangeInk: '#C96A00',
+        softBlue: '#E7F1FC', softBlueInk: '#2166C4',
+        softRed: '#FDECEC', softRedInk: '#C62828',
+        softYellow: '#FFF7DB', softYellowInk: '#9A6A00',
     },
     spacing: {
         xs: 4,

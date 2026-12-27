@@ -1,9 +1,9 @@
 // ไฟล์สำหรับหน้า CameraAlertsScreen (หน้าแสดงการแจ้งเตือนจากกล้องวงจรปิด)
 import React, { useState, useEffect, useRef } from 'react';
-import { View, FlatList, ActivityIndicator, Alert, StatusBar } from 'react-native';
+import { View, FlatList, ActivityIndicator, StatusBar, TouchableOpacity } from 'react-native';
 import Text from '../components/CustomText';
 import EmptyState from '../components/EmptyState';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchCameraAlerts, CameraAnalysisRecord } from '../services/api';
 import ActionBar from '../components/ActionBar';
@@ -11,6 +11,9 @@ import { cameraAlertsStyles as styles } from '../styles/cameraAlertsStyles';
 import { theme } from '../styles/theme';
 import { verticalScale } from '../utils/responsive';
 import { formatDateTime as formatDate } from '../utils/format';
+import { AppAlert } from '../components/AppAlert';
+import { cleanAiText } from '../utils/cleanAiText';
+import { openAnalysisResult } from '../components/camera/AutoResultCenter';
 
 const CameraAlertsScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -24,7 +27,7 @@ const CameraAlertsScreen: React.FC = ({ navigation }: any) => {
             setAlerts(data);
         } catch (error) {
             console.error('Error fetching camera alerts: ', error);
-            Alert.alert('ข้อผิดพลาด', 'ไม่สามารถดึงข้อมูลการแจ้งเตือนจากกล้องได้');
+            AppAlert.alert('ข้อผิดพลาด', 'ไม่สามารถดึงข้อมูลการแจ้งเตือนจากกล้องได้');
         } finally {
             setLoading(false);
         }
@@ -62,19 +65,19 @@ const CameraAlertsScreen: React.FC = ({ navigation }: any) => {
         const cameraName = item.camera?.name || item.camera_id || 'Unknown IP Camera';
 
         return (
-            <View style={styles.card}>
+            <TouchableOpacity activeOpacity={0.85} onPress={() => openAnalysisResult(item)} style={styles.card}>
                 <View style={[styles.cardBorder, { backgroundColor: severityColor }]} />
                 <View style={styles.cardContent}>
                     <View style={styles.cardHeader}>
                         <View style={styles.cameraTag}>
-                            <MaterialCommunityIcons name="cctv" size={14} color="#666" />
+                            <AppIcon name="cctv" size={14} color="#666" />
                             <Text style={styles.cameraTagText}>{cameraName}</Text>
                         </View>
                         <Text style={styles.timeText}>{formatDate(item.timestamp)}</Text>
                     </View>
 
                     <View style={styles.mainInfo}>
-                        <Ionicons name={getSeverityIcon(item.severity) as any} size={28} color={severityColor} style={styles.statusIcon} />
+                        <AppIcon name={getSeverityIcon(item.severity) as any} size={28} color={severityColor} style={styles.statusIcon} />
                         <View style={{ flex: 1 }}>
                             <Text style={styles.plantName}>{item.plant_name || 'ไม่ระบุพืช'}</Text>
                             <Text style={[styles.healthStatus, { color: severityColor }]}>
@@ -82,7 +85,7 @@ const CameraAlertsScreen: React.FC = ({ navigation }: any) => {
                             </Text>
                             {item.recommendation && (
                                 <Text style={styles.recommendationText}>
-                                    <Ionicons name="bulb-outline" size={14} color={theme.colors.primary} /> แนะนำ: {item.recommendation}
+                                    <AppIcon name="bulb-outline" size={14} color={theme.colors.primary} /> แนะนำ: {cleanAiText(item.recommendation)}
                                 </Text>
                             )}
                         </View>
@@ -99,7 +102,7 @@ const CameraAlertsScreen: React.FC = ({ navigation }: any) => {
                         </View>
                     </View>
                 </View>
-            </View>
+            </TouchableOpacity>
         );
     };
 

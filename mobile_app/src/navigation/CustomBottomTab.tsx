@@ -2,10 +2,11 @@ import React from 'react';
 import { View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import Text from '../components/CustomText';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 import { theme } from '../styles/theme';
+import { launchScanCamera } from '../utils/scanCamera';
 
 const Tab = createBottomTabNavigator();
 
@@ -19,6 +20,7 @@ interface TabScreen {
     iconType: 'Ionicons' | 'MaterialCommunityIcons';
     hideTabBar?: boolean;
     isCenterButton?: boolean; // เพิ่ม flag สำหรับปุ่มตรงกลาง
+    opensCamera?: boolean; // กดแล้วเปิดกล้องถ่ายทันที แทนการสลับแท็บ
 }
 
 interface CustomBottomTabProps {
@@ -40,6 +42,10 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                     const isFocused = state.index === index;
 
                     const onPress = () => {
+                        if (screenConfig.opensCamera) {
+                            launchScanCamera(navigation);
+                            return;
+                        }
                         const event = navigation.emit({
                             type: 'tabPress',
                             target: route.key,
@@ -60,7 +66,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                                 style={styles.centerTabItem}
                             >
                                 <View style={styles.centerButton}>
-                                    <Ionicons
+                                    <AppIcon
                                         name={screenConfig.iconName as any}
                                         size={moderateScale(26)}
                                         color="#ffffff"
@@ -80,10 +86,6 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                         ? screenConfig.iconName
                         : (screenConfig.iconNameInactive ?? `${screenConfig.iconName}-outline`);
 
-                    const IconComponent =
-                        screenConfig.iconType === 'MaterialCommunityIcons'
-                            ? MaterialCommunityIcons
-                            : Ionicons;
 
                     return (
                         <TouchableOpacity
@@ -96,10 +98,11 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                                 styles.iconWrapper,
                                 isFocused && styles.iconWrapperActive,
                             ]}>
-                                <IconComponent
+                                <AppIcon
                                     name={iconName as any}
                                     size={moderateScale(21)}
                                     color={isFocused ? theme.colors.primary : '#B0B8C1'}
+                                    variant={isFocused ? 'Bulk' : 'Linear'}
                                 />
                             </View>
                             <Text style={[
@@ -130,6 +133,10 @@ export default function CustomBottomTab({ screens, initialRouteName }: CustomBot
                 return {
                     headerShown: false,
                     tabBarHideOnKeyboard: true,
+                    // สลับแท็บแบบเลื่อนจางนุ่มๆ แทนการตัดภาพทันที
+                    animation: 'shift',
+                    // แท็บที่ไม่ได้เปิดอยู่หยุดวาดใหม่ ลดการกระตุกตอนสลับ
+                    freezeOnBlur: true,
                     ...(screen ? { __screenConfig: screen } as any : {}),
                 };
             }}

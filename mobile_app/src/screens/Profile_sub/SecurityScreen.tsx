@@ -2,18 +2,19 @@
 import React, { useState, useEffect } from 'react';
 import {
     View, ScrollView, TouchableOpacity,
-    ActivityIndicator, Alert, StatusBar,
+    ActivityIndicator, StatusBar,
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
 import AppButton from '../../components/AppButton';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
 import { scale, verticalScale, moderateScale, fontScale } from '../../utils/responsive';
 import { getUser, apiChangePassword, AuthUser } from '../../services/api';
 import ActionBar from '../../components/ActionBar';
 import { securityStyles as styles } from '../../styles/securityStyles';
+import { AppAlert } from '../../components/AppAlert';
 
 const SecurityScreen: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -44,17 +45,17 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
 
     const handleChangePassword = async () => {
         if (!currentPassword || !newPassword || !confirmPassword) {
-            Alert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
+            AppAlert.alert('แจ้งเตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน');
             return;
         }
 
         if (newPassword !== confirmPassword) {
-            Alert.alert('แจ้งเตือน', 'รหัสผ่านใหม่ไม่ตรงกัน');
+            AppAlert.alert('แจ้งเตือน', 'รหัสผ่านใหม่ไม่ตรงกัน');
             return;
         }
 
         if (newPassword.length < 8) {
-            Alert.alert('แจ้งเตือน', 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร');
+            AppAlert.alert('แจ้งเตือน', 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร');
             return;
         }
 
@@ -65,12 +66,12 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
                 new_password: newPassword,
                 new_password_confirmation: confirmPassword,
             });
-            Alert.alert('สำเร็จ', 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+            AppAlert.alert('สำเร็จ', 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
             setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');
         } catch (e: any) {
-            Alert.alert('ข้อผิดพลาด', e.message || 'ไม่สามารถเปลี่ยนรหัสผ่านได้ (ตรวจสอบรหัสผ่านปัจจุบันอีกครั้ง)');
+            AppAlert.alert('ข้อผิดพลาด', e.message || 'ไม่สามารถเปลี่ยนรหัสผ่านได้ (ตรวจสอบรหัสผ่านปัจจุบันอีกครั้ง)');
         } finally {
             setSaving(false);
         }
@@ -106,7 +107,7 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
                     <View style={styles.inputGroup}>
                         <Text style={styles.label}>รหัสผ่านปัจจุบัน</Text>
                         <View style={styles.inputWrapper}>
-                            <Ionicons name="lock-closed-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
+                            <AppIcon name="lock-closed-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
                             <TextInput
                                 style={styles.input}
                                 value={currentPassword}
@@ -115,7 +116,7 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
                                 secureTextEntry={!showCurrentPassword}
                             />
                             <TouchableOpacity onPress={() => setShowCurrentPassword(!showCurrentPassword)}>
-                                <Ionicons name={showCurrentPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#999" />
+                                <AppIcon name={showCurrentPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#999" />
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -123,7 +124,7 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
                     <View style={styles.inputGroup}>
                         <Text style={styles.label}>รหัสผ่านใหม่</Text>
                         <View style={styles.inputWrapper}>
-                            <Ionicons name="key-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
+                            <AppIcon name="key-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
                             <TextInput
                                 style={styles.input}
                                 value={newPassword}
@@ -132,7 +133,7 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
                                 secureTextEntry={!showNewPassword}
                             />
                             <TouchableOpacity onPress={() => setShowNewPassword(!showNewPassword)}>
-                                <Ionicons name={showNewPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#999" />
+                                <AppIcon name={showNewPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#999" />
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -140,7 +141,7 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
                     <View style={styles.inputGroup}>
                         <Text style={styles.label}>ยืนยันรหัสผ่านใหม่</Text>
                         <View style={styles.inputWrapper}>
-                            <Ionicons name="shield-checkmark-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
+                            <AppIcon name="shield-checkmark-outline" size={20} color={theme.colors.primary} style={styles.inputIcon} />
                             <TextInput
                                 style={styles.input}
                                 value={confirmPassword}
@@ -149,7 +150,7 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
                                 secureTextEntry={!showConfirmPassword}
                             />
                             <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
-                                <Ionicons name={showConfirmPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#999" />
+                                <AppIcon name={showConfirmPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#999" />
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -166,7 +167,7 @@ const SecurityScreen: React.FC = ({ navigation }: any) => {
                 {/* Account Security Info Card */}
                 <View style={styles.infoCard}>
                     <View style={styles.infoIconBox}>
-                        <Ionicons name="alert-circle-outline" size={24} color="#FF9800" />
+                        <AppIcon name="alert-circle-outline" size={24} color="#FF9800" />
                     </View>
                     <View style={styles.infoContent}>
                         <Text style={styles.infoTitle}>คำแนะนำด้านความปลอดภัย</Text>

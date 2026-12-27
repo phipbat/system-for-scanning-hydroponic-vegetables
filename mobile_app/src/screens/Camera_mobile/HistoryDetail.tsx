@@ -1,61 +1,84 @@
-// ไฟล์สำหรับหน้า HistoryDetail (กู้คืน UI ตาราง 3 คอลัมน์ และตัดค่า pH ออก)
+// หน้ารายละเอียดประวัติ: แสดงผลชุดเดียวกับหน้าสแกน (CameraAnalyze) ทุกส่วน
 import React, { useEffect, useState } from 'react';
-import { View, ScrollView, Image, TouchableOpacity, StatusBar, Share, Alert, ActivityIndicator } from 'react-native';
+import { View, ScrollView, Image, TouchableOpacity, StatusBar, Share, ActivityIndicator, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Text from '../../components/CustomText';
 import AppButton from '../../components/AppButton';
 import EmptyState from '../../components/EmptyState';
-import LeafColorScatter, { parseLeafColors } from '../../components/LeafColorScatter';
-import MetricBars from '../../components/MetricBars';
-import MeasureRow, { measuresFromAnalysis } from '../../components/MeasureRow';
-import { formatDateTime, formatMeasure } from '../../utils/format';
+import AppIcon from '../../components/AppIcon';
+import ActionBar from '../../components/ActionBar';
+import ImageViewer from '../../components/ImageViewer';
+import AnalysisResult from '../../components/analyze/AnalysisResult';
+import SpotMarkers, { validSpots } from '../../components/analyze/SpotMarkers';
+import { formatDateTime } from '../../utils/format';
 import { healthBadge } from '../../utils/health';
 import { fetchCameraAlerts, CameraAnalysisRecord, API_BASE_URL } from '../../services/api';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
-import { scale, verticalScale } from '../../utils/responsive';
-import ActionBar from '../../components/ActionBar';
-import { LinearGradient } from 'expo-linear-gradient';
-import { historyDetailStyles as styles } from '../../styles/historyDetailStyles';
+import { scale, verticalScale, moderateScale } from '../../utils/responsive';
+import { cameraAnalyzeStyles as styles } from '../../styles/cameraAnalyzeStyles';
+import { AppAlert } from '../../components/AppAlert';
 
 /**
- * diagnosis_details ถูกบันทึกเป็น "ปัญหา\nอาการ: a, b, c\nแก้ไข: x, y, z"
- * แยกกลับออกมาเพื่อวาดเป็นการ์ดแบบเดียวกับหน้าวิเคราะห์ ไม่ใช่ย่อหน้ารวมก้อนเดียว
+ * diagnosis_details ถูกบันทึกเป็น "ปัญหา\nอาการ: a, b\nแก้ไข: x, y\nสาเหตุ: ...\nป้องกัน: p, q"
+ * ใช้เมื่อข้อมูลเก่าไม่มี result_json
  */
 const parseDiagnosis = (text: string) => {
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-    let problem = '';
-    let symptoms: string[] = [];
-    let treatments: string[] = [];
-
+    const listOf = (value: string) => value.split(/[,;]\s*/).map(v => v.trim()).filter(Boolean);
+    const out = { problem: '', symptoms: [] as string[], treatments: [] as string[], cause: '', prevention: [] as string[] };
     for (const line of lines) {
-        const listOf = (value: string) => value.split(/[,;]\s*/).map(v => v.trim()).filter(Boolean);
-        if (line.startsWith('อาการ:')) symptoms = listOf(line.slice('อาการ:'.length));
-        else if (line.startsWith('แก้ไข:')) treatments = listOf(line.slice('แก้ไข:'.length));
-        else if (!problem) problem = line;
+        if (line.startsWith('อาการ:')) out.symptoms = listOf(line.slice(6));
+        else if (line.startsWith('แก้ไข:')) out.treatments = listOf(line.slice(6));
+        else if (line.startsWith('สาเหตุ:')) out.cause = line.slice(7).trim();
+        else if (line.startsWith('ป้องกัน:')) out.prevention = listOf(line.slice(8));
+        else if (!out.problem) out.problem = line;
     }
-
-    return { problem, symptoms, treatments };
+    return out;
 };
 
-/** แปลงข้อมูลดิบจาก API ให้เป็นรูปที่หน้านี้ใช้วาด */
-const toRecord = (analysis: CameraAnalysisRecord) => ({
-    date: formatDateTime(analysis.timestamp),
-    plantName: analysis.plant_name,
-    healthStatus: analysis.health_status,
-    imageUri: analysis.image_path
-        ? `${API_BASE_URL}/storage/${analysis.image_path}`
-        : `data:image/jpeg;base64,${analysis.image_base64}`,
-    // รูปทุกจุดของครั้งนี้ ถ้าเป็นข้อมูลเก่าที่มีรูปเดียวก็คืนใบเดียว
-    spots: (analysis.camera_analysis_images ?? [])
-        .slice()
-        .sort((a, b) => a.sort_order - b.sort_order)
-        .map(image => ({ spot: image.spot, uri: `${API_BASE_URL}/storage/${image.image_path}` })),
-    result: analysis.diagnosis_details || analysis.diagnosis_summary || '',
-    leafColors: parseLeafColors(analysis),
-    confidence: formatMeasure(analysis.confidence),
-    diagnosis: parseDiagnosis(analysis.diagnosis_details || analysis.diagnosis_summary || ''),
-});
+const parseJson = (raw?: string | null): any => {
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch { return null; }
+};
+
+const num = (v: any) => (v === null || v === undefined || v === '' ? undefined : Number(v));
+
+/** แปลงข้อมูลจากเซิร์ฟเวอร์เป็นรูปแบบเดียวกับที่หน้าสแกนได้จาก AI */
+const toStats = (a: CameraAnalysisRecord) => {
+    const extra = parseJson(a.result_json) ?? {};
+    const diag = parseDiagnosis(a.diagnosis_details || a.diagnosis_summary || '');
+    const hasColor = [a.color_green_dark, a.color_green_light, a.color_yellow, a.color_brown].some(v => v !== null && v !== undefined);
+    const list = (v: any, fallback: string[]) => (Array.isArray(v) && v.length ? v : fallback);
+    return {
+        plant_name: a.plant_name,
+        health_status: a.health_status,
+        confidence: num(a.confidence),
+        plant_height: num(a.plant_height),
+        canopy_width: num(a.canopy_width),
+        leaf_size: num(a.leaf_width),
+        leaf_count: num(a.leaf_count),
+        fresh_weight: num(a.fresh_weight_with_root),
+        leaf_color: hasColor ? {
+            green_dark: num(a.color_green_dark) ?? 0,
+            green_light: num(a.color_green_light) ?? 0,
+            yellow: num(a.color_yellow) ?? 0,
+            brown: num(a.color_brown) ?? 0,
+        } : undefined,
+        leaf_colors: parseJson(a.leaf_colors) ?? undefined,
+        problem: extra.problem ?? diag.problem,
+        symptoms: list(extra.symptoms, diag.symptoms),
+        treatments: list(extra.treatments ?? extra.recommendations, diag.treatments),
+        cause: extra.cause ?? diag.cause,
+        prevention: list(extra.prevention, diag.prevention),
+        color_summary: extra.color_summary,
+        health_score: extra.health_score,
+        affected_area: extra.affected_area,
+        growth_stage: extra.growth_stage,
+        next_check_days: extra.next_check_days,
+        spots: extra.spots,
+    };
+};
 
 const HistoryDetail: React.FC = ({ route, navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -66,11 +89,11 @@ const HistoryDetail: React.FC = ({ route, navigation }: any) => {
     const [analysis, setAnalysis] = useState<CameraAnalysisRecord | null>(passed ?? null);
     const [isLoading, setIsLoading] = useState(!passed && !!analysisId);
     const [loadError, setLoadError] = useState<string | null>(null);
+    const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
     useEffect(() => {
         if (analysis || !analysisId) return;
         let alive = true;
-
         (async () => {
             try {
                 const all = await fetchCameraAlerts();
@@ -84,208 +107,164 @@ const HistoryDetail: React.FC = ({ route, navigation }: any) => {
                 if (alive) setIsLoading(false);
             }
         })();
-
         return () => { alive = false; };
     }, [analysisId]);
 
-    const header = (subtitle: string) => (
-        <ActionBar title="รายละเอียดประวัติ" subtitle={subtitle} showBack={true} onBack={() => navigation.goBack()} />
-    );
+    // ผลจากกล้องคือผลของทั้งแปลง
+    const pageTitle = (analysis?.camera_id ?? passed?.camera_id) ? 'ผลวิเคราะห์ทั้งแปลง' : 'รายละเอียดประวัติ';
 
-    // เดิมหน้านี้อ่าน route.params.record ซึ่งไม่มีใครส่งมาให้เลย แล้ว return null
-    // กดจากประวัติสแกนจึงเจอหน้าขาวเปล่าๆ ตอนนี้มีทั้งสถานะกำลังโหลดและสถานะไม่พบข้อมูล
-    if (isLoading) {
+    if (isLoading || !analysis) {
         return (
-            <View style={[styles.container, { paddingTop: insets.top }]}>
+            <View style={[styles.screen, { paddingTop: insets.top }]}>
                 <StatusBar barStyle="dark-content" backgroundColor="#fff" />
-                {header('กำลังโหลด...')}
-                <View style={styles.centerBox}><ActivityIndicator color={theme.colors.primary} /></View>
+                <ActionBar title={pageTitle} subtitle={isLoading ? 'กำลังโหลด...' : 'ไม่พบข้อมูล'} showBack={true} onBack={() => navigation.goBack()} />
+                {isLoading ? (
+                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                        <ActivityIndicator color={theme.colors.primary} />
+                    </View>
+                ) : (
+                    <EmptyState
+                        icon="document-text-outline"
+                        title={loadError || 'ไม่พบข้อมูลการสแกนนี้'}
+                        subtitle="ข้อมูลอาจถูกลบไปแล้ว หรือยังซิงค์กับเซิร์ฟเวอร์ไม่สำเร็จ"
+                        actionTitle="ย้อนกลับ"
+                        actionIcon="arrow-back-outline"
+                        onAction={() => navigation.goBack()}
+                    />
+                )}
             </View>
         );
     }
 
-    if (!analysis) {
-        return (
-            <View style={[styles.container, { paddingTop: insets.top }]}>
-                <StatusBar barStyle="dark-content" backgroundColor="#fff" />
-                {header('ไม่พบข้อมูล')}
-                <EmptyState
-                    icon="document-text-outline"
-                    title={loadError || 'ไม่พบข้อมูลการสแกนนี้'}
-                    subtitle="ข้อมูลอาจถูกลบไปแล้ว หรือยังซิงค์กับเซิร์ฟเวอร์ไม่สำเร็จ"
-                    actionTitle="ย้อนกลับ"
-                    actionIcon="arrow-back-outline"
-                    onAction={() => navigation.goBack()}
-                />
-            </View>
-        );
-    }
-
-    const record = toRecord(analysis);
+    const date = formatDateTime(analysis.timestamp);
+    const stats = toStats(analysis);
     const healthInfo = healthBadge(analysis.health_status);
+
+    // รูปทุกจุดของครั้งนี้ ข้อมูลเก่าที่มีรูปเดียวก็คืนใบเดียว
+    const gallery = (analysis.camera_analysis_images ?? []).slice().sort((a, b) => a.sort_order - b.sort_order)
+        .map(img => `${API_BASE_URL}/storage/${img.image_path}`);
+    const images: string[] = gallery.length > 0
+        ? gallery
+        : [analysis.image_path ? `${API_BASE_URL}/storage/${analysis.image_path}` : `data:image/jpeg;base64,${analysis.image_base64}`];
+
+    const spots = validSpots(stats.spots);
+    const spotsOf = (i: number) => spots.filter(sp => (sp.image ?? 1) === i + 1);
+    const spotStart = (i: number) => 1 + spots.filter(sp => (sp.image ?? 1) < i + 1).length;
+    const orderedSpots = images.flatMap((_, i) => spotsOf(i).map(sp => ({ ...sp, image: i + 1 })));
+
+    const subtitle = route.params?.plotName ? `แปลง ${route.params.plotName} · ${date}` : date;
+    const resultText = analysis.diagnosis_details || analysis.diagnosis_summary || '';
 
     const onShare = async () => {
         try {
-            await Share.share({
-                message: `ผลวิเคราะห์โรคพืช: ${record.result}\nสแกนเมื่อ: ${record.date}`,
-            });
+            await Share.share({ message: `ผลวิเคราะห์พืช: ${resultText}\nสแกนเมื่อ: ${date}` });
         } catch (error) {
-            Alert.alert('ผิดพลาด', 'ไม่สามารถแชร์ได้');
+            AppAlert.alert('ผิดพลาด', 'ไม่สามารถแชร์ได้');
         }
     };
 
-
     return (
-        <View style={[styles.container, { paddingTop: insets.top }]}>
-            <StatusBar barStyle="dark-content" backgroundColor="#fff" />
-            
-            <ActionBar 
-                title="รายละเอียดประวัติ" 
-                subtitle={record.date}
-                showBack={true} 
-                onBack={() => navigation.goBack()} 
-            />
+        <View style={[styles.screen, { paddingTop: insets.top }]}>
+            <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+            <ActionBar title={pageTitle} subtitle={subtitle} showBack={true} onBack={() => navigation.goBack()} />
 
-            <ScrollView 
+            <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollPadding}
+                contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + verticalScale(24) }]}
             >
-                {/* ── Main Image Card ── */}
+                {/* รูปภาพ ชุดเดียวกับหน้าสแกน */}
                 <View style={styles.imageCard}>
-                    <Image 
-                        source={{ uri: record.imageUri }} 
-                        style={styles.mainImage}
-                        resizeMode="cover"
-                    />
-                    <LinearGradient 
-                        colors={['transparent', 'rgba(0,0,0,0.6)']} 
-                        style={styles.imageOverlay} 
-                    />
-                    <View style={styles.imageTag}>
-                        <Ionicons name="calendar" size={12} color="#fff" />
-                        <Text style={styles.imageTagText}>{record.date}</Text>
-                    </View>
-                </View>
-
-                {/* ── รูปจุดอื่นในการสแกนครั้งเดียวกัน ── */}
-                {record.spots.length > 1 && (
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.spotRow}>
-                        {record.spots.map(item => (
-                            <View key={item.spot} style={styles.spotThumb}>
-                                <Image source={{ uri: item.uri }} style={styles.spotThumbImg} />
-                                <View style={styles.spotTag}>
-                                    <Text style={styles.spotTagText}>จุดที่ {item.spot}</Text>
-                                </View>
-                            </View>
-                        ))}
-                    </ScrollView>
-                )}
-
-                {/* ── การ์ดสรุป: ชื่อพืช + ความแม่นยำ + สถานะ ชุดเดียวกับหน้าวิเคราะห์ ── */}
-                <View style={styles.summaryCard}>
-                    <View style={styles.summaryInfo}>
-                        <Text style={styles.plantName} numberOfLines={1}>{record.plantName || 'ผลวิเคราะห์'}</Text>
-                        <Text style={styles.confidenceText}>ความแม่นยำ {record.confidence}%</Text>
-                    </View>
-                    <View style={[styles.healthBadge, { backgroundColor: healthInfo.bg }]}>
-                        <Ionicons name={healthInfo.icon} size={12} color={healthInfo.color} />
-                        <Text style={[styles.healthBadgeText, { color: healthInfo.color }]}>{healthInfo.text}</Text>
-                    </View>
-                </View>
-
-                {/* ── ค่าวัด 5 ช่อง เรียงแถวเดียว ชุดเดียวกับหน้าวิเคราะห์ด้วย AI ── */}
-                <View style={styles.measureContainer}>
-                    <View style={styles.measureHeader}>
-                        <Text style={styles.measureTitle}>ค่าวิเคราะห์การเติบโต</Text>
-                    </View>
-                    <MeasureRow values={measuresFromAnalysis(analysis)} bare />
-
-                    {/* แถบเทียบกับช่วงเต็ม ชุดเดียวกับหน้าวิเคราะห์ */}
-                    <View style={styles.metricBarsBox}>
-                        <MetricBars
-                            values={{
-                                plant_height: analysis.plant_height,
-                                canopy_width: analysis.canopy_width,
-                                leaf_width: analysis.leaf_width,
-                                leaf_count: analysis.leaf_count,
-                                fresh_weight: analysis.fresh_weight_with_root,
-                            }}
-                        />
-                    </View>
-                </View>
-
-                {/* ── กระจายสีใบ: แกนนอน = สัดส่วน, แกนตั้ง = ความสว่าง, ขนาดจุด = สัดส่วน ── */}
-                {record.leafColors.length > 0 && (
-                    <View style={styles.chartCard}>
-                        <View style={styles.measureHeader}>
-                            <Text style={styles.measureTitle}>การกระจายของสีใบ</Text>
-                        </View>
-                        <LeafColorScatter colors={record.leafColors} />
-                    </View>
-                )}
-
-                {/* ── ปัญหาที่พบ / วิธีแก้ไข: การ์ดชุดเดียวกับหน้าวิเคราะห์ด้วย AI ── */}
-                <View style={styles.detailCard}>
-                    <View style={styles.infoCardHeader}>
-                        <Text style={styles.infoCardTitle}>ปัญหาที่พบ</Text>
-                        <Text style={styles.countChip}>{record.diagnosis.symptoms.length} อาการ</Text>
-                    </View>
-                    <Text style={styles.infoProblemText}>
-                        {record.diagnosis.problem && record.diagnosis.problem !== 'Normal'
-                            ? record.diagnosis.problem
-                            : 'ไม่พบปัญหา'}
-                    </Text>
-                    {record.diagnosis.symptoms.map((sym: string, i: number) => (
-                        <View key={i} style={styles.infoBulletRow}>
-                            <View style={styles.infoDot} />
-                            <Text style={styles.infoBulletText}>{sym}</Text>
-                        </View>
-                    ))}
-                </View>
-
-                <View style={styles.detailCard}>
-                    <View style={styles.infoCardHeader}>
-                        <Text style={styles.infoCardTitle}>วิธีแก้ไข</Text>
-                        <Text style={styles.countChip}>{record.diagnosis.treatments.length} ขั้นตอน</Text>
-                    </View>
-                    {record.diagnosis.treatments.length === 0 && (
-                        <Text style={styles.infoBulletText}>ดูแลตามปกติ</Text>
+                    {images.length === 1 && (
+                        <TouchableOpacity activeOpacity={0.9} onPress={() => setViewerIndex(0)} style={StyleSheet.absoluteFill}>
+                            <Image source={{ uri: images[0] }} style={StyleSheet.absoluteFill} resizeMode="cover" blurRadius={18} />
+                            <View style={[StyleSheet.absoluteFill, styles.imageBlurDim]} />
+                            <Image source={{ uri: images[0] }} style={StyleSheet.absoluteFill} resizeMode="contain" />
+                            <SpotMarkers imageUri={images[0]} spots={spotsOf(0)} startIndex={spotStart(0)} fit="contain" />
+                        </TouchableOpacity>
                     )}
-                    {record.diagnosis.treatments.map((t: string, i: number) => (
-                        <View key={i} style={styles.infoBulletRow}>
-                            <Text style={styles.stepNumber}>{i + 1}</Text>
-                            <Text style={styles.infoBulletText}>{t}</Text>
+                    {images.length > 1 && (
+                        <View style={styles.imageGrid}>
+                            {images.map((uri, i) => (
+                                <TouchableOpacity
+                                    key={i}
+                                    activeOpacity={0.9}
+                                    onPress={() => setViewerIndex(i)}
+                                    style={[
+                                        styles.imageGridCell,
+                                        images.length === 2 ? styles.imageGridHalf : styles.imageGridQuarter,
+                                        images.length === 3 && i === 0 ? styles.imageGridWide : null,
+                                    ]}
+                                >
+                                    <Image source={{ uri }} style={styles.imageCardImg} resizeMode="cover" />
+                                    <SpotMarkers imageUri={uri} spots={spotsOf(i)} startIndex={spotStart(i)} />
+                                    <View style={styles.imageGridTag}>
+                                        <Text style={styles.imageGridTagText}>จุดที่ {i + 1}</Text>
+                                    </View>
+                                </TouchableOpacity>
+                            ))}
                         </View>
-                    ))}
+                    )}
+                    <LinearGradient colors={['rgba(0,0,0,0.0)', 'rgba(0,0,0,0.28)']} style={StyleSheet.absoluteFill} pointerEvents="none" />
+                    <View style={styles.expandHint} pointerEvents="none">
+                        <AppIcon name="expand-outline" size={moderateScale(13)} color="#FFFFFF" variant="Linear" />
+                        <Text style={styles.expandHintText}>แตะเพื่อดูเต็ม</Text>
+                    </View>
+                    <View style={[styles.imageBadge, { backgroundColor: healthInfo.bg }]}>
+                        <AppIcon name={healthInfo.icon} size={12} color={healthInfo.color} />
+                        <Text style={[styles.imageBadgeText, { color: healthInfo.color }]}>{healthInfo.text}</Text>
+                    </View>
                 </View>
 
-                {/* ── Action Buttons ── */}
-                <View style={styles.actionContainer}>
-                    <TouchableOpacity style={styles.shareBtn} onPress={onShare}>
-                        <Ionicons name="share-social-outline" size={20} color={theme.colors.primary} />
-                        <Text style={styles.shareBtnText}>แชร์ผลวิเคราะห์</Text>
-                    </TouchableOpacity>
+                <View style={styles.resultBox}>
+                    <AnalysisResult
+                        stats={stats}
+                        subtitle={route.params?.plotName ? `แปลง ${route.params.plotName}` : date}
+                        orderedSpots={orderedSpots}
+                        imageCount={images.length}
+                    />
 
                     <AppButton
-                        title="ถาม AI เพิ่มเติม"
-                        icon="chatbubble-ellipses-outline"
-                        // ChatScreen อ่าน analysisContext ไม่ได้อ่าน message ของเดิมกดแล้วไม่เกิดอะไรขึ้น
+                        title="ถามต่อใน AI"
+                        icon="chatbubble-outline"
                         onPress={() => navigation.navigate('Chat', {
-                            analysisContext: record.result,
+                            analysisContext: `${stats.problem || ''} อาการ: ${stats.symptoms.join(', ')} แก้ไข: ${stats.treatments.join(', ')}`,
+                            spots: spotsOf(0),
                             analysis: {
-                                plantName: record.plantName,
-                                healthStatus: record.healthStatus,
-                                problem: record.result.split('\n')[0],
-                                symptoms: [],
-                                treatments: [],
+                                plantName: stats.plant_name,
+                                problem: stats.problem,
+                                healthStatus: stats.health_status,
+                                symptoms: stats.symptoms,
+                                treatments: stats.treatments,
                             },
-                            imageUri: record.imageUri,
+                            imageUri: images[0],
                         })}
+                        style={{ marginTop: verticalScale(4) }}
                     />
-                </View>
 
-                <View style={{ height: verticalScale(40) }} />
+                    <View style={styles.bottomActions}>
+                        <TouchableOpacity style={styles.resetBtn} onPress={onShare}>
+                            <AppIcon name="share-social-outline" size={scale(17)} color="#555" />
+                            <Text style={styles.resetBtnText}>แชร์ผล</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={styles.homeBtn} onPress={() => navigation.goBack()}>
+                            <AppIcon name="arrow-back-outline" size={scale(16)} color="#555" />
+                            <Text style={styles.homeBtnText}>ย้อนกลับ</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
             </ScrollView>
+
+            <ImageViewer
+                visible={viewerIndex !== null}
+                initialIndex={viewerIndex ?? 0}
+                onClose={() => setViewerIndex(null)}
+                images={images.map((uri, i) => ({
+                    uri,
+                    spots: spotsOf(i),
+                    spotStart: spotStart(i),
+                    caption: images.length > 1 ? `จุดที่ ${i + 1}` : 'ภาพที่วิเคราะห์',
+                }))}
+            />
         </View>
     );
 };

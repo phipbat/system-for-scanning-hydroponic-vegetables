@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import Text from './CustomText';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from './AppIcon';
 import { scale, verticalScale, fontScale, moderateScale } from '../utils/responsive';
 
 /** สีมาตรฐานของแต่ละกลุ่ม ใช้เมื่อ AI ไม่ได้ส่งรหัสสีจริงมา (ข้อมูลเก่า) */
@@ -123,7 +123,7 @@ export default function LeafColorChart({ values, rawColors, caption }: Props) {
 
             {badShare >= 15 && (
                 <View style={styles.warnRow}>
-                    <Ionicons name="alert-circle" size={moderateScale(12)} color="#B26A00" />
+                    <AppIcon name="alert-circle" size={moderateScale(12)} color="#B26A00" />
                     <Text style={styles.warnText}>
                         ใบเหลือง/น้ำตาล {Math.round(badShare)}% ควรตรวจธาตุอาหาร
                     </Text>
@@ -137,16 +137,11 @@ export default function LeafColorChart({ values, rawColors, caption }: Props) {
 
 const styles = StyleSheet.create({
     card: {
-        backgroundColor: '#ffffff',
+        // ไม่มีกรอบ วางบนพื้นขาวเหมือนหน้าหลัก
+        backgroundColor: 'transparent',
         borderRadius: scale(18),
-        paddingHorizontal: scale(14),
         paddingVertical: verticalScale(12),
         marginBottom: verticalScale(14),
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 10,
     },
     headerRow: {
         flexDirection: 'row',

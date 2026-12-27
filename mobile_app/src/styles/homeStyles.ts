@@ -10,8 +10,8 @@ export const homeStyles = StyleSheet.create({
         flex: 1,
     },
     scrollContent: {
-        paddingHorizontal: scale(16),
-        paddingTop: verticalScale(8),
+        paddingHorizontal: scale(18),
+        paddingTop: verticalScale(14),
     },
     heroCard: {
         backgroundColor: '#2E7D32',
@@ -96,9 +96,13 @@ export const homeStyles = StyleSheet.create({
         alignItems: 'baseline',
         justifyContent: 'space-between',
         gap: scale(10),
-        marginTop: verticalScale(6),
+        marginTop: verticalScale(22),
         marginBottom: verticalScale(12),
         paddingHorizontal: scale(4),
+    },
+    // ระยะห่างใต้บล็อกเนื้อหา ก่อนหัวข้อถัดไป
+    blockGap: {
+        marginBottom: verticalScale(6),
     },
     // บรรทัดบอกชนิดพืชกับเวลาสแกน วางท้ายหัวข้อ "สแกนล่าสุด"
     sectionHint: {
@@ -115,14 +119,14 @@ export const homeStyles = StyleSheet.create({
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'space-between',
-        marginBottom: verticalScale(16),
+        rowGap: verticalScale(14),
+        marginBottom: verticalScale(24),
     },
     gridItem: {
-        width: (screenWidth - scale(52)) / 2,
+        width: (screenWidth - scale(36) - scale(14)) / 2,
         backgroundColor: '#fff',
         borderRadius: scale(16),
-        padding: scale(11),
-        marginBottom: verticalScale(9),
+        padding: scale(14),
         elevation: 3,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
@@ -130,9 +134,10 @@ export const homeStyles = StyleSheet.create({
         shadowRadius: 12,
     },
     iconBox: {
-        width: scale(32),
-        height: scale(32),
-        borderRadius: scale(10),
+        width: scale(38),
+        height: scale(38),
+        borderRadius: scale(12),
+        backgroundColor: '#EEF6EF',
         justifyContent: 'center',
         alignItems: 'center',
         marginBottom: verticalScale(7),
@@ -199,11 +204,12 @@ export const homeStyles = StyleSheet.create({
     cameraRow: {
         paddingHorizontal: scale(4),
         // เว้นท้ายแถวไว้ ไม่ให้ชนหัวข้อถัดไป
-        paddingBottom: verticalScale(10),
-        gap: scale(16),
+        paddingBottom: verticalScale(6),
+        gap: scale(10),
     },
+    // กว้างพอให้ 4 กล้องพอดีหนึ่งแถว (มีมากกว่านั้นค่อยเลื่อนดู)
     cameraCard: {
-        width: scale(74),
+        width: (screenWidth - scale(36) - scale(8) - scale(10) * 3) / 4,
         alignItems: 'center',
     },
     // ไม่มีพื้นหลังแล้ว เหลือแค่พื้นที่วางรูปกล้อง
@@ -238,5 +244,45 @@ export const homeStyles = StyleSheet.create({
         fontSize: fontScale(8.5),
         color: '#94A3B8',
         textAlign: 'center',
+    },
+
+    /* ── แถบเลือกต้น (หน้าโฮมดูทีละต้น) ── */
+    plantChipScroll: {
+        marginHorizontal: -scale(16),
+        marginBottom: verticalScale(12),
+    },
+    plantChipRow: {
+        paddingHorizontal: scale(16),
+        gap: scale(8),
+    },
+    plantChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: scale(6),
+        maxWidth: scale(190),
+        paddingHorizontal: scale(12),
+        paddingVertical: verticalScale(7),
+        borderRadius: scale(20),
+        backgroundColor: '#F4F6F8',
+        borderWidth: 1,
+        borderColor: '#E8ECEF',
+    },
+    plantChipActive: {
+        backgroundColor: '#2E7D32',
+        borderColor: '#2E7D32',
+    },
+    plantChipCode: {
+        fontSize: fontScale(10),
+        fontWeight: 'bold',
+        color: '#2E7D32',
+    },
+    plantChipName: {
+        flexShrink: 1,
+        fontSize: fontScale(11.5),
+        fontWeight: '600',
+        color: '#334155',
+    },
+    plantChipTextActive: {
+        color: '#FFFFFF',
     },
 });

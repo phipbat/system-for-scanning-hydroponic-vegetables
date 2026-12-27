@@ -106,15 +106,14 @@ export const registerForPushNotificationsAsync = async () => {
  */
 export const updatePushTokenOnServer = async (token: string) => {
     try {
+        // ตอนนี้ปิดระบบล็อกอิน ไม่มี token ก็ยังต้องส่ง เซิร์ฟเวอร์จะผูกกับบัญชีกลางให้
         const userToken = await AsyncStorage.getItem('@auth_token');
-        if (!userToken) return;
+        const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
+        if (userToken) headers.Authorization = `Bearer ${userToken}`;
 
-        const response = await fetch(`${API_BASE_URL}/user/push-token`, {
+        const response = await fetch(`${API_BASE_URL}/api/user/push-token`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${userToken}`,
-            },
+            headers,
             body: JSON.stringify({ push_token: token }),
         });
 
@@ -126,4 +125,29 @@ export const updatePushTokenOnServer = async (token: string) => {
     } catch (error) {
         console.error('Error updating push token on server:', error);
     }
+};
+
+/**
+ * ฟังการแตะแจ้งเตือน (รวมกรณีแอปถูกเปิดขึ้นมาจากการแตะ) ส่ง data ของแจ้งเตือนให้ callback
+ * คืนฟังก์ชันยกเลิกการฟัง
+ */
+export const onNotificationTap = (callback: (data: Record<string, any>) => void) => {
+  const api = getNotifications();
+  if (!api) return () => {};
+  try {
+    api.getLastNotificationResponseAsync?.()
+      .then(response => {
+        const data = response?.notification?.request?.content?.data;
+        if (data) callback(data as Record<string, any>);
+      })
+      .catch(() => {});
+    const sub = api.addNotificationResponseReceivedListener(response => {
+      const data = response?.notification?.request?.content?.data;
+      if (data) callback(data as Record<string, any>);
+    });
+    return () => sub.remove();
+  } catch (error) {
+    console.log('ฟังการแตะแจ้งเตือนไม่ได้:', error);
+    return () => {};
+  }
 };

@@ -1,9 +1,9 @@
 // ไฟล์สำหรับหน้า CameraLens (หน้าเลือกโหมดถ่ายภาพ 1 ภาพ หรือ 4 มุมมอง เพื่อส่งวิเคราะห์ AI)
 import React, { useState } from 'react';
-import { View, TouchableOpacity, StatusBar, ActivityIndicator, ScrollView, Image, Alert } from 'react-native';
+import { View, TouchableOpacity, StatusBar, ActivityIndicator, ScrollView, Image } from 'react-native';
 import Text from '../../components/CustomText';
 import AppButton from '../../components/AppButton';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import AppIcon from '../../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import ActionBar from '../../components/ActionBar';
@@ -11,6 +11,7 @@ import { cameraLensStyles as styles } from '../../styles/cameraLensStyles';
 import * as ImagePicker from 'expo-image-picker';
 import { theme } from '../../styles/theme';
 import { scale, verticalScale } from '../../utils/responsive';
+import { AppAlert } from '../../components/AppAlert';
 
 const CameraLens: React.FC = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
@@ -25,7 +26,7 @@ const CameraLens: React.FC = ({ navigation }: any) => {
             if (!status?.granted) {
                 const result = await requestPermission();
                 if (!result.granted) {
-                    Alert.alert('ขออนุญาต', 'กรุณาอนุญาตให้เข้าถึงกล้องถ่ายรูป');
+                    AppAlert.alert('ขออนุญาต', 'กรุณาอนุญาตให้เข้าถึงกล้องถ่ายรูป');
                     return;
                 }
             }
@@ -77,7 +78,7 @@ const CameraLens: React.FC = ({ navigation }: any) => {
             if (!status?.granted) {
                 const result = await requestPermission();
                 if (!result.granted) {
-                    Alert.alert('ขออนุญาต', 'กรุณาอนุญาตให้เข้าถึงกล้องถ่ายรูป');
+                    AppAlert.alert('ขออนุญาต', 'กรุณาอนุญาตให้เข้าถึงกล้องถ่ายรูป');
                     return;
                 }
             }
@@ -95,7 +96,7 @@ const CameraLens: React.FC = ({ navigation }: any) => {
                 setMultiImages(newImages);
             }
         } catch (error: any) {
-            Alert.alert('ผิดพลาด', 'ไม่สามารถเปิดกล้องได้');
+            AppAlert.alert('ผิดพลาด', 'ไม่สามารถเปิดกล้องได้');
         } finally {
             setIsProcessing(false);
         }
@@ -110,7 +111,7 @@ const CameraLens: React.FC = ({ navigation }: any) => {
     const analyzeMulti = () => {
         const validImages = multiImages.filter(img => img !== null);
         if (validImages.length === 0) {
-            Alert.alert('แจ้งเตือน', 'กรุณาถ่ายภาพอย่างน้อย 1 มุมก่อนวิเคราะห์');
+            AppAlert.alert('แจ้งเตือน', 'กรุณาถ่ายภาพอย่างน้อย 1 มุมก่อนวิเคราะห์');
             return;
         }
         navigation.replace('CameraAnalyze', { initialImages: validImages });
@@ -142,14 +143,14 @@ const CameraLens: React.FC = ({ navigation }: any) => {
                         style={[styles.modeTab, mode === 'single' && styles.activeModeTab]}
                         onPress={() => setMode('single')}
                     >
-                        <Ionicons name="flash" size={18} color={mode === 'single' ? '#fff' : '#888'} />
+                        <AppIcon name="flash" size={18} color={mode === 'single' ? '#fff' : '#888'} />
                         <Text style={[styles.modeTabText, mode === 'single' && styles.activeModeTabText]}>แบบ 1 ภาพ</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={[styles.modeTab, mode === 'multi' && styles.activeModeTab]}
                         onPress={() => setMode('multi')}
                     >
-                        <Ionicons name="grid" size={18} color={mode === 'multi' ? '#fff' : '#888'} />
+                        <AppIcon name="grid" size={18} color={mode === 'multi' ? '#fff' : '#888'} />
                         <Text style={[styles.modeTabText, mode === 'multi' && styles.activeModeTabText]}>แบบ 4 หน้า</Text>
                     </TouchableOpacity>
                 </View>
@@ -163,7 +164,7 @@ const CameraLens: React.FC = ({ navigation }: any) => {
                                     colors={[theme.colors.primaryLight, theme.colors.white]}
                                     style={{ ...StyleSheet_absoluteFillObject }}
                                 />
-                                <MaterialCommunityIcons name="robot-outline" size={44} color={theme.colors.primary} />
+                                <AppIcon name="robot-outline" size={44} color={theme.colors.primary} />
                             </View>
                             <Text style={styles.welcomeTitle}>เริ่มต้นวิเคราะห์พืช</Text>
                             <Text style={styles.welcomeDesc}>ถ่ายภาพหรืออัปโหลดเพื่อรับบทสรุปการวินิจฉัยพืชและแนวทางการรักษาแบบรวดเร็ว</Text>
@@ -182,13 +183,13 @@ const CameraLens: React.FC = ({ navigation }: any) => {
                                 end={{ x: 1, y: 0 }}
                                 style={styles.cardIconBox}
                             >
-                                <Ionicons name="camera" size={28} color="#fff" />
+                                <AppIcon name="camera" size={28} color="#fff" />
                             </LinearGradient>
                             <View style={styles.cardContent}>
                                 <Text style={styles.cardTitle}>ถ่ายภาพด้วยกล้อง</Text>
                                 <Text style={styles.cardDesc}>จับภาพสดจากแปลงผักของคุณ</Text>
                             </View>
-                            <Ionicons name="chevron-forward" size={20} color="#E0E0E0" />
+                            <AppIcon name="chevron-forward" size={20} color="#E0E0E0" />
                         </TouchableOpacity>
 
                         <TouchableOpacity
@@ -198,17 +199,17 @@ const CameraLens: React.FC = ({ navigation }: any) => {
                             activeOpacity={0.7}
                         >
                             <View style={[styles.cardIconBox, { backgroundColor: theme.colors.primaryLight }]}>
-                                <Ionicons name="image" size={28} color={theme.colors.primary} />
+                                <AppIcon name="image" size={28} color={theme.colors.primary} />
                             </View>
                             <View style={styles.cardContent}>
                                 <Text style={styles.cardTitle}>อัปโหลดรูปภาพ</Text>
                                 <Text style={styles.cardDesc}>เลือกรูปจากคลังภาพในเครื่อง</Text>
                             </View>
-                            <Ionicons name="chevron-forward" size={20} color="#E0E0E0" />
+                            <AppIcon name="chevron-forward" size={20} color="#E0E0E0" />
                         </TouchableOpacity>
 
                         <View style={styles.tipBox}>
-                            <Ionicons name="bulb-outline" size={16} color={theme.colors.primary} />
+                            <AppIcon name="bulb-outline" size={16} color={theme.colors.primary} />
                             <Text style={styles.tipText}>Tip: เพื่อความแม่นยำสูงสุด ควรครอปภาพให้เห็นเฉพาะใบหรือลำต้นที่ต้องการวิเคราะห์</Text>
                         </View>
                     </View>
@@ -231,11 +232,11 @@ const CameraLens: React.FC = ({ navigation }: any) => {
                                         <>
                                             <Image source={{ uri: img.uri }} style={styles.gridImage} />
                                             <TouchableOpacity style={styles.gridDeleteBtn} onPress={() => removeSlot(idx)}>
-                                                <Ionicons name="close" size={16} color="#fff" />
+                                                <AppIcon name="close" size={16} color="#fff" />
                                             </TouchableOpacity>
                                         </>
                                     ) : (
-                                        <Ionicons name="camera-outline" size={32} color={theme.colors.primary} />
+                                        <AppIcon name="camera-outline" size={32} color={theme.colors.primary} />
                                     )}
                                     <View style={styles.gridLabelContainer}>
                                         <Text style={styles.gridLabel}>{labels[idx]}</Text>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, ActivityIndicator, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AppIcon from './AppIcon';
 import Text from './CustomText';
 import { scale, verticalScale, fontScale, moderateScale } from '../utils/responsive';
 
@@ -61,11 +62,11 @@ export default function AppButton({
                 <ActivityIndicator size="small" color={colors.fg} />
             ) : (
                 <View style={styles.content}>
-                    {icon && <Ionicons name={icon} size={moderateScale(17)} color={colors.fg} />}
+                    {icon && <AppIcon name={icon} size={moderateScale(17)} color={colors.fg} />}
                     <Text style={[styles.label, { color: colors.fg }]} numberOfLines={1}>
                         {title}
                     </Text>
-                    {iconRight && <Ionicons name={iconRight} size={moderateScale(17)} color={colors.fg} />}
+                    {iconRight && <AppIcon name={iconRight} size={moderateScale(17)} color={colors.fg} />}
                 </View>
             )}
         </TouchableOpacity>

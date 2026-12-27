@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import Text from './CustomText';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import AppIcon from './AppIcon';
 import { scale, verticalScale, fontScale, moderateScale } from '../utils/responsive';
 import { formatMeasure } from '../utils/format';
 import { theme } from '../styles/theme';
@@ -51,7 +51,7 @@ export default function MeasureRow({ values, title = 'ค่าวิเคร�
             {ITEMS.map(item => (
                 <View key={item.key} style={styles.box}>
                     <View style={styles.iconCircle}>
-                        <MaterialCommunityIcons name={item.icon} size={moderateScale(13)} color={theme.colors.primary} />
+                        <AppIcon name={item.icon} size={moderateScale(13)} color={theme.colors.primary} />
                     </View>
                     <Text style={styles.label} numberOfLines={1}>{item.label}</Text>
                     <View style={styles.valueBox}>
@@ -77,17 +77,10 @@ export default function MeasureRow({ values, title = 'ค่าวิเคร�
 
 const styles = StyleSheet.create({
     card: {
-        backgroundColor: '#fff',
+        // ไม่มีกรอบ วางบนพื้นขาวเหมือนหน้าหลัก
+        backgroundColor: 'transparent',
         borderRadius: scale(16),
-        padding: scale(14),
         marginBottom: verticalScale(12),
-        elevation: 2,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
     },
     header: {
         flexDirection: 'row',

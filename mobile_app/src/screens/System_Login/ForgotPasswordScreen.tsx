@@ -2,16 +2,17 @@
 import React, { useState } from 'react';
 import {
     View, TouchableOpacity,
-    ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Alert
+    ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
 import TextInput from '../../components/CustomTextInput';
 import Text from '../../components/CustomText';
 import AppButton from '../../components/AppButton';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../../components/AppIcon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../styles/theme';
 import { apiForgotPassword } from '../../services/api';
 import { loginStyles as styles } from '../../styles/loginStyles';
+import { AppAlert } from '../../components/AppAlert';
 
 const ForgotPasswordScreen: React.FC = ({ navigation }: any) => {
     const [email, setEmail] = useState('');
@@ -20,13 +21,13 @@ const ForgotPasswordScreen: React.FC = ({ navigation }: any) => {
 
     const handleResetPassword = async () => {
         if (!email) {
-            Alert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลที่ใช้ลงทะเบียน');
+            AppAlert.alert('แจ้งเตือน', 'กรุณากรอกอีเมลที่ใช้ลงทะเบียน');
             return;
         }
         setLoading(true);
         try {
             await apiForgotPassword(email);
-            Alert.alert(
+            AppAlert.alert(
                 'ส่งอีเมลสำเร็จ', 
                 'ระบบได้ทำการส่งลิงก์สำหรับเปลี่ยนรหัสผ่านไปที่อีเมลของคุณแล้ว กรุณาตรวจสอบกล่องข้อความ',
                 [
@@ -34,7 +35,7 @@ const ForgotPasswordScreen: React.FC = ({ navigation }: any) => {
                 ]
             );
         } catch (error: any) {
-            Alert.alert('เกิดข้อผิดพลาด', error.message || 'ไม่สามารถส่งอีเมลรีเซ็ตรหัสผ่านได้ กรุณาลองอีกครั้ง');
+            AppAlert.alert('เกิดข้อผิดพลาด', error.message || 'ไม่สามารถส่งอีเมลรีเซ็ตรหัสผ่านได้ กรุณาลองอีกครั้ง');
         } finally {
             setLoading(false);
         }
@@ -50,13 +51,13 @@ const ForgotPasswordScreen: React.FC = ({ navigation }: any) => {
 
                     {/* ปุ่มย้อนกลับ */}
                     <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                        <Ionicons name="chevron-back" size={24} color={theme.colors.text} style={{ marginLeft: -2 }} />
+                        <AppIcon name="chevron-back" size={24} color={theme.colors.text} style={{ marginLeft: -2 }} />
                     </TouchableOpacity>
 
                     {/* Logo & Header */}
                     <View style={styles.logoContainer}>
                         <View style={styles.iconCircle}>
-                            <Ionicons name="lock-closed" size={48} color={theme.colors.primary} />
+                            <AppIcon name="lock-closed" size={48} color={theme.colors.primary} />
                         </View>
                         <Text style={styles.title}>ลืมรหัสผ่าน</Text>
                         <Text style={styles.subtitle}>กรุณากรอกอีเมลของคุณเพื่อรีเซ็ตรหัสผ่าน</Text>
@@ -67,7 +68,7 @@ const ForgotPasswordScreen: React.FC = ({ navigation }: any) => {
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>อีเมล</Text>
                             <View style={[styles.inputWrapper, isEmailFocused && styles.inputWrapperActive]}>
-                                <Ionicons name="mail-outline" size={20} color={isEmailFocused ? theme.colors.primary : "#999"} style={styles.inputIcon} />
+                                <AppIcon name="mail-outline" size={20} color={isEmailFocused ? theme.colors.primary : "#999"} style={styles.inputIcon} />
                                 <TextInput
                                     style={styles.input}
                                     placeholder="your-email@example.com"

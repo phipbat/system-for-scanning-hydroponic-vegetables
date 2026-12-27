@@ -2,16 +2,18 @@
 import React from 'react';
 import { View, TouchableOpacity, StatusBar, ScrollView, Platform, RefreshControl, Image } from 'react-native';
 import Text from '../components/CustomText';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scale, verticalScale } from '../utils/responsive';
+import { scale, verticalScale, moderateScale } from '../utils/responsive';
+import AppIcon from '../components/AppIcon';
 import ActionBar from '../components/ActionBar';
 import GrowthDashboard from '../components/GrowthDashboard';
 import MeasureRow, { measuresFromAnalysis } from '../components/MeasureRow';
 import { formatRelative } from '../utils/format';
 import { homeStyles as styles } from '../styles/homeStyles';
 import { theme } from '../styles/theme';
-import { fetchCameraAlerts, fetchCameras, CameraAnalysisRecord, CameraRecord, AuthUser, getUser, parseCameraTimes } from '../services/api';
+import { fetchCameraAlerts, fetchCameras, fetchPlants, fetchFarms, CameraAnalysisRecord, CameraRecord, PlantRecord, FarmRecord, AuthUser, getUser, parseCameraTimes } from '../services/api';
+import FarmScopeBar, { ScopeMode } from '../components/farm/FarmScopeBar';
+import { plantCode } from '../utils/plantCode';
 import { useFocusEffect } from '@react-navigation/native';
 
 // รูปกล้องจริงที่ใช้ในฟาร์ม มีไฟล์ @2x/@3x ให้ Metro เลือกตามความละเอียดหน้าจอ
@@ -20,14 +22,50 @@ const CAMERA_IMAGE = require('../../assets/images/camera.png');
 const HomeScreen: React.FC = ({ navigation }: any) => {
     const [analyses, setAnalyses] = React.useState<CameraAnalysisRecord[]>([]);
     const [cameras, setCameras] = React.useState<CameraRecord[]>([]);
-    const latestAnalysis = analyses[0] ?? null;
+    const [plants, setPlants] = React.useState<PlantRecord[]>([]);
+    const [farms, setFarms] = React.useState<FarmRecord[]>([]);
+    const [selectedFarmId, setSelectedFarmId] = React.useState<number | null>(null);
+    // ดูทั้งฟาร์ม หรือทีละต้นตามรหัส ผลของต้นต่างกันไม่ปนกันในโหมดรายต้น
+    const [scopeMode, setScopeMode] = React.useState<ScopeMode>('farm');
+    const [selectedPlantId, setSelectedPlantId] = React.useState<number | null>(null);
+
+    // ฟาร์ม id 0 = เซิร์ฟเวอร์ยังไม่มีระบบฟาร์ม ถือว่าทุกต้นอยู่ฟาร์มเดียว
+    const farmPlants = React.useMemo(
+        () => selectedFarmId ? plants.filter(p => p.farm_id === selectedFarmId) : plants,
+        [plants, selectedFarmId],
+    );
+    const farmAnalyses = React.useMemo(() => {
+        const ids = new Set(farmPlants.map(p => p.id));
+        return analyses.filter(a => a.plant_id != null && ids.has(Number(a.plant_id)));
+    }, [analyses, farmPlants]);
+    const selectedPlant = farmPlants.find(p => p.id === selectedPlantId) ?? null;
+    // ทั้งฟาร์ม = ผลจากกล้องของทุกแปลงในฟาร์ม (วิเคราะห์ทั้งแปลง) ไม่นับรอบที่ไม่พบผักในภาพ
+    const farmCameras = React.useMemo(
+        () => (!selectedFarmId || farms.length <= 1)
+            ? cameras
+            : cameras.filter(c => Number(c.farm_id) === selectedFarmId || (c.farm_id == null && farms[0]?.id === selectedFarmId)),
+        [cameras, farms, selectedFarmId],
+    );
+    const farmPlotAnalyses = React.useMemo(() => {
+        const ids = new Set(farmCameras.map(c => c.id));
+        return analyses.filter(a => ids.has(Number(a.camera_id)) && !a.diagnosis_summary?.startsWith('ไม่พบผักในภาพ'));
+    }, [analyses, farmCameras]);
+    const plantAnalyses = React.useMemo(
+        () => scopeMode === 'farm'
+            ? farmPlotAnalyses
+            : farmAnalyses.filter(a => Number(a.plant_id) === selectedPlantId),
+        [farmAnalyses, farmPlotAnalyses, scopeMode, selectedPlantId],
+    );
+    const selectedFarm = farms.find(f => f.id === selectedFarmId) ?? null;
+    const latestPlot = farmPlotAnalyses[0] ?? null;
     const [user, setUser] = React.useState<AuthUser | null>(null);
     const [isRefreshing, setIsRefreshing] = React.useState(false);
     const insets = useSafeAreaInsets();
 
     useFocusEffect(
         React.useCallback(() => {
-            loadLatestStats();
+            // โหลดเงียบๆ ไม่ให้วงหมุนรีเฟรชโผล่ทุกครั้งที่กลับมาหน้านี้
+            loadLatestStats(false);
         }, [])
     );
 
@@ -42,60 +80,64 @@ const HomeScreen: React.FC = ({ navigation }: any) => {
     const loadLatestStats = async (showLoading = true) => {
         try {
             if (showLoading) setIsRefreshing(true);
-            const [alerts, userData, cameraList] = await Promise.all([
+            const [alerts, userData, cameraList, plantList, farmList] = await Promise.all([
                 fetchCameraAlerts(),
                 getUser(),
                 // กล้องล่มไม่ควรทำให้หน้าแรกทั้งหน้าโหลดไม่ขึ้น
                 fetchCameras().catch(() => [] as CameraRecord[]),
+                fetchPlants().catch(() => [] as PlantRecord[]),
+                fetchFarms(),
             ]);
 
             setUser(userData);
             setAnalyses(alerts || []);
             setCameras(cameraList || []);
+            setPlants(plantList || []);
+            setFarms(farmList);
+            // ค่าเริ่มต้น: ฟาร์มและต้นที่สแกนล่าสุด ถ้ายังไม่เคยสแกนก็ฟาร์ม/ต้นแรกในรายการ
+            const lastScanned = (alerts || []).find(a => a.plant_id != null)?.plant_id;
+            const lastPlant = (plantList || []).find(p => p.id === Number(lastScanned));
+            setSelectedFarmId(prev => {
+                if (prev != null && farmList.some(f => f.id === prev)) return prev;
+                return lastPlant?.farm_id ?? farmList[0]?.id ?? null;
+            });
+            setSelectedPlantId(prev => {
+                if (prev != null && (plantList || []).some(p => p.id === prev)) return prev;
+                return lastPlant?.id ?? plantList?.[0]?.id ?? null;
+            });
         } catch (error: any) {
             console.error("เกิดข้อผิดพลาดในการโหลดข้อมูลหน้าหลัก:", error);
-            // ถ้า Unauthenticated ให้กลับไปหน้า Login
-            if (error.message?.includes('Unauthenticated')) {
-                navigation.reset({
-                    index: 0,
-                    routes: [{ name: 'Login' }],
-                });
-            }
         } finally {
             if (showLoading) setIsRefreshing(false);
         }
     };
 
 
-    // เมนูแบบ Grid (4 ช่อง)
+    // เมนูฟังก์ชันรอง (งานหลัก การเติบโต/กล้อง/สแกน อยู่ที่แถบเมนูล่างแล้ว)
     const gridMenus = [
         {
-            title: 'วิเคราะห์โรค',
-            desc: 'AI วินิจฉัยโรคพืช',
-            icon: <MaterialCommunityIcons name="leaf" size={19} color="#2E7D32" />,
-            bgColor: '#E8F5E9',
-            screen: 'Scanner',
+            title: 'ผลวิเคราะห์',
+            desc: 'สแกนเดี่ยวและรายต้น',
+            icon: 'leaf',
+            screen: 'Analyze',
         },
         {
             title: 'แชทบอท AI',
             desc: 'ผู้ช่วยเกษตรอัจฉริยะ',
-            icon: <MaterialCommunityIcons name="robot-happy-outline" size={19} color="#2E7D32" />,
-            bgColor: '#E8F5E9',
+            icon: 'chatbubbles-outline',
             screen: 'Chat',
         },
         {
-            title: 'การเติบโต',
-            desc: 'ไทม์ไลน์การเติบโต',
-            icon: <MaterialCommunityIcons name="chart-bell-curve-cumulative" size={19} color="#2E7D32" />,
-            bgColor: '#E8F5E9',
+            title: 'ฟาร์มของฉัน',
+            desc: 'แปลงและการเติบโต',
+            icon: 'farm',
             screen: 'Growth',
         },
         {
-            title: 'ดูกล้องสด',
-            desc: 'กล้อง IP Camera',
-            icon: <MaterialCommunityIcons name="cctv" size={19} color="#2E7D32" />,
-            bgColor: '#E8F5E9',
-            screen: 'Camera',
+            title: 'จัดการกล้อง',
+            desc: 'กล้องในฟาร์ม · ตั้งเวลา',
+            icon: 'videocam',
+            screen: 'Cameras',
         },
     ];
 
@@ -120,26 +162,45 @@ const HomeScreen: React.FC = ({ navigation }: any) => {
                 }
             >
 
-                {/* แดชบอร์ดรายงานการเติบโตและปัญหาที่พบ แยกตามวัน/สัปดาห์/เดือน */}
-                <GrowthDashboard analyses={analyses} />
+                {/* เลือกฟาร์ม (หน้าหลักดูระดับแปลงอย่างเดียว ผักรายต้นอยู่แท็บวิเคราะห์) */}
+                <FarmScopeBar
+                    farms={farms}
+                    farmId={selectedFarmId}
+                    onFarm={setSelectedFarmId}
+                    mode="farm"
+                    onMode={() => {}}
+                    plants={farmPlants}
+                    plantId={null}
+                    onPlant={() => {}}
+                    farmOnly
+                    metaText={`${farmCameras.length} แปลง`}
+                />
 
-                {/* ส่วนแสดงข้อมูลสถิติการเติบโตล่าสุด (ส่วนใหม่) */}
+                {/* สรุปผลวิเคราะห์ทั้งแปลงของฟาร์ม ยอดรวม วันนี้ / สัปดาห์นี้ / เดือนนี้ / ปีนี้ */}
+                <GrowthDashboard
+                    analyses={farmPlotAnalyses}
+                    subject={`ทั้งแปลง ${farmCameras.length} แปลง`}
+                />
+
+                {/* ผลวิเคราะห์ทั้งแปลงล่าสุด */}
                 <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionTitle}>สแกนล่าสุด</Text>
-                    {latestAnalysis && (
+                    <Text style={styles.sectionTitle}>ผลล่าสุดของแปลง</Text>
+                    {latestPlot && (
                         <Text style={styles.sectionHint} numberOfLines={1}>
-                            {latestAnalysis.plant_name} · {formatRelative(latestAnalysis.timestamp)}
+                            {cameras.find(c => c.id === Number(latestPlot.camera_id))?.name ?? latestPlot.plant_name} · {formatRelative(latestPlot.timestamp)}
                         </Text>
                     )}
                 </View>
-                <MeasureRow values={measuresFromAnalysis(latestAnalysis)} bare />
+                <View style={styles.blockGap}>
+                    <MeasureRow values={measuresFromAnalysis(latestPlot)} bare />
+                </View>
 
                 {/* แถวกล้อง เห็นภาพล่าสุดจากทุกตัวโดยไม่ต้องเข้าไปทีละหน้า */}
                 {cameras.length > 0 && (
                     <>
                         <View style={styles.sectionHeader}>
-                            <Text style={styles.sectionTitle}>กล้องของคุณ</Text>
-                            <Text style={styles.sectionHint} numberOfLines={1}>{cameras.length} ตัว</Text>
+                            <Text style={styles.sectionTitle}>แปลงและกล้อง</Text>
+                            <Text style={styles.sectionHint} numberOfLines={1}>{cameras.length} แปลง</Text>
                         </View>
 
                         <ScrollView
@@ -154,7 +215,7 @@ const HomeScreen: React.FC = ({ navigation }: any) => {
                                         key={camera.id}
                                         style={styles.cameraCard}
                                         activeOpacity={0.8}
-                                        onPress={() => navigation.navigate('Camera')}
+                                        onPress={() => navigation.navigate('LiveCamera', { cameraId: camera.id })}
                                     >
                                         <View style={styles.cameraThumbBox}>
                                             <Image source={CAMERA_IMAGE} style={styles.cameraIcon} resizeMode="contain" />
@@ -168,7 +229,7 @@ const HomeScreen: React.FC = ({ navigation }: any) => {
                                             <Text style={styles.cameraName} numberOfLines={1}>{camera.name}</Text>
                                         </View>
                                         <Text style={styles.cameraMeta} numberOfLines={1}>
-                                            {times.length > 0 ? `ตั้งเวลา ${times.length} รอบ/วัน` : 'ยังไม่ตั้งเวลา'}
+                                            {camera.status !== 'active' ? 'ออฟไลน์' : times.length > 0 ? `ตั้งเวลา ${times.length} รอบ/วัน` : 'ยังไม่ตั้งเวลา'}
                                         </Text>
                                     </TouchableOpacity>
                                 );
@@ -178,7 +239,7 @@ const HomeScreen: React.FC = ({ navigation }: any) => {
                 )}
 
                 <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionTitle}>ฟังก์ชันหลัก</Text>
+                    <Text style={styles.sectionTitle}>ฟังก์ชันอื่นๆ</Text>
                 </View>
 
                 {/* Grid Menu */}
@@ -190,8 +251,9 @@ const HomeScreen: React.FC = ({ navigation }: any) => {
                             onPress={() => navigation.navigate(item.screen)}
                             activeOpacity={0.8}
                         >
+                            {/* ไอคอน Iconsax แบบ Bulk สีหลักของแอป บนกล่องเขียวอ่อนสีเดียวกันทุกเมนู */}
                             <View style={styles.iconBox}>
-                                {item.icon}
+                                <AppIcon name={item.icon} size={moderateScale(22)} color={theme.colors.primary} />
                             </View>
                             <Text style={styles.gridTitle}>{item.title}</Text>
                             <Text style={styles.gridDesc}>{item.desc}</Text>

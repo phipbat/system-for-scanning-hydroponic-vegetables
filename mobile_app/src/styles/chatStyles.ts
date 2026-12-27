@@ -3,6 +3,7 @@ import { theme } from './theme';
 import { scale, verticalScale, moderateScale, fontScale } from '../utils/responsive';
 
 export const chatStyles = StyleSheet.create({
+    // พื้นเทาอ่อนมาก บับเบิลขาวของ AI จะได้แยกจากพื้นชัด
     container: {
         flex: 1,
         backgroundColor: '#ffffff',
@@ -33,48 +34,60 @@ export const chatStyles = StyleSheet.create({
     messageWrapperBot: {
         justifyContent: 'flex-start',
     },
+    // อวตาร AI พื้นขาวขอบบาง ไอคอนสีเขียว ไม่ใช่วงกลมเขียวทึบ
     botAvatar: {
-        width: scale(26),
-        height: scale(26),
-        borderRadius: scale(13),
-        backgroundColor: theme.colors.primary,
+        width: scale(28),
+        height: scale(28),
+        borderRadius: scale(14),
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#E3E8EC',
         justifyContent: 'center',
         alignItems: 'center',
         marginRight: scale(8),
         marginBottom: verticalScale(2),
     },
-    messageBubble: {
+    // คอลัมน์ของข้อความหนึ่งชิ้น (รูป + บับเบิล) กว้างไม่เกิน 80%
+    messageColumn: {
         maxWidth: '80%',
-        paddingHorizontal: scale(12),
-        paddingVertical: verticalScale(8),
-        borderRadius: scale(14),
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
-        elevation: 1,
+        gap: verticalScale(6),
+        alignItems: 'flex-start',
     },
+    messageColumnUser: {
+        alignItems: 'flex-end',
+    },
+    messageBubble: {
+        paddingHorizontal: scale(13),
+        paddingVertical: verticalScale(9),
+        borderRadius: scale(16),
+    },
+    // ผู้ใช้: เขียวอ่อนตัวอักษรเข้ม / AI: ขาวขอบบาง แทนบับเบิลเขียวทึบทั้งจอ
     userBubble: {
-        backgroundColor: theme.colors.primary,
-        borderBottomRightRadius: 4,
+        backgroundColor: '#E6F2E7',
+        borderBottomRightRadius: scale(5),
     },
     botBubble: {
-        backgroundColor: theme.colors.white,
-        borderBottomLeftRadius: 4,
+        backgroundColor: '#F1F5F9',
+        borderBottomLeftRadius: scale(5),
+    },
+    // การ์ดผลวิเคราะห์เต็มความกว้าง
+    analysisWrap: {
+        marginBottom: verticalScale(16),
     },
     messageText: {
         fontSize: fontScale(13),
         lineHeight: verticalScale(19),
     },
     userText: {
-        color: '#ffffff',
+        color: '#173B1A',
     },
     chatImage: {
-        width: scale(172),
-        height: scale(125),
-        borderRadius: scale(12),
-        marginBottom: verticalScale(10),
-        backgroundColor: '#f1f5f9',
+        width: scale(210),
+        height: scale(158),
+        borderRadius: scale(14),
+        backgroundColor: '#EEF1F4',
+        borderWidth: 1,
+        borderColor: '#E8ECEF',
     },
     inputOuterContainer: {
         paddingHorizontal: scale(16),
@@ -129,16 +142,11 @@ export const chatStyles = StyleSheet.create({
         paddingBottom: verticalScale(8),
     },
     typingBubble: {
-        backgroundColor: theme.colors.white,
+        backgroundColor: '#F1F5F9',
         borderRadius: scale(14),
         borderBottomLeftRadius: 4,
         paddingHorizontal: scale(14),
         paddingVertical: verticalScale(11),
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
-        elevation: 1,
     },
 
     /* ── ตัวคั่นเวลาแบบ transcript ── */
@@ -296,16 +304,11 @@ export const chatStyles = StyleSheet.create({
 
     sessionCard: {
         flexDirection: 'row',
-        backgroundColor: '#fff',
+        backgroundColor: '#F8FAFC',
         borderRadius: scale(14),
         padding: scale(12),
         marginBottom: verticalScale(9),
         alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 12,
-        elevation: 2,
     },
     sessionCardIcon: {
         width: scale(34),

@@ -1,35 +1,49 @@
 {
   "expo": {
-    "name": "PlantoEye",
+    "name": "PlantoBox",
     "slug": "plantoeye",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/AppIcons/playstore.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.plantoeye"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/AppIcons/playstore.png",
-        "backgroundColor": "#F5F7FA"
+        "foregroundImage": "./assets/images/AppIcons/adaptive-foreground.png",
+        "backgroundColor": "#FFFFFF"
       },
-      "package": "com.anonymous.plantoeye"
+      "package": "com.anonymous.plantoeye",
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "web": {
       "favicon": "./assets/images/AppIcons/playstore.png"
     },
     "plugins": [
+      "./plugins/withIosSceneLifecycle",
       "expo-font",
       "expo-status-bar",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
+          "image": "./assets/splash-blank.png",
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "db6dfbb4-405f-4f5d-81fb-9229430a917d"
+      }
+    },
+    "owner": "phipbat",
+    "updates": {
+      "url": "https://u.expo.dev/db6dfbb4-405f-4f5d-81fb-9229430a917d"
+    }
   }
 }

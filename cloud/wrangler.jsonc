@@ -1,0 +1,40 @@
+{
+  // PlantoEye backend บน Cloudflare Workers
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "plantoeye-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Express และ library ของ Node ต้องใช้ flag นี้
+  "compatibility_flags": ["nodejs_compat"],
+
+  // ฐานข้อมูล D1 (SQLite) ใส่ database_id ตอนสร้างจริงด้วย `wrangler d1 create plantoeye`
+  "d1_databases": [
+    { "binding": "DB", "database_name": "plantoeye", "database_id": "46fb4b5e-da4c-4bf9-8436-4a1928db31d7" }
+  ],
+
+  // ที่เก็บรูป: Workers KV (ฟรี 1 GB, เขียนได้ 1,000 ครั้ง/วัน, ไฟล์ละไม่เกิน 25 MB)
+  // ใช้แทน R2 เพราะ R2 ต้องเปิดใช้ใน Dashboard และอาจขอผูกบัตร
+  "kv_namespaces": [
+    { "binding": "FILES", "id": "a9d809372b22445f95a637c97759a333" }
+  ],
+
+  // ย่อรูปก่อนส่งให้ AI (URU รับคำขอได้ไม่ถึง ~2 MB รูปเต็มจากมือถือโดนปฏิเสธ 413)
+  "images": { "binding": "IMAGES" },
+
+  // วิเคราะห์ภาพจากกล้องตามเวลาที่ตั้งไว้ ตรวจทุก 1 นาที
+  "triggers": { "crons": ["* * * * *"] },
+
+  // ค่าที่ไม่ใช่ความลับ (ความลับ เช่น JWT_SECRET, AI_API_KEY ตั้งด้วย `wrangler secret put`)
+  "vars": {
+    "NODE_ENV": "production",
+    // ที่อยู่ของ Worker นี้ ใช้สร้างลิงก์รูป (/storage/...) ที่ส่งให้แอป
+    "PUBLIC_URL": "https://plantoeye-api.phipbat.workers.dev",
+    "JWT_EXPIRES_IN": "30d",
+    "AI_BASE_URL": "https://gen.ai.kku.ac.th/uruacth/api/v1",
+    "AI_MODEL": "gemini-3.6-flash",
+    // ปิดระบบล็อกอินชั่วคราว ทุกคนใช้ข้อมูลของบัญชี id 6 (Admin PlantoEye) ลบบรรทัดนี้เพื่อเปิดระบบผู้ใช้กลับ
+    "GUEST_USER_ID": "6"
+  },
+
+  "observability": { "enabled": true }
+}
